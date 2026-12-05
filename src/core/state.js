@@ -15,7 +15,8 @@ export function normalizeState(raw) {
   /* Expenses: optional date, and a delivery step instead of the former order status. */
   state.expenses = state.expenses.map((x) => {
     const { order, ...e } = x;
-    return { date: '', ...e, delivery: e.delivery || deliveryFromOrder({ ...e, order }) };
+    const isGiftEvent = state.events.some((ev) => ev.name === e.event && ev.type === 'gifts');
+    return { date: '', ...e, delivery: e.delivery || deliveryFromOrder({ ...e, order }, isGiftEvent) };
   });
   /* Settlements: optional event and note. */
   state.settlements = state.settlements.map((x) => ({ date: '', event: '', note: '', ...x }));
