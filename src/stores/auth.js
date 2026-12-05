@@ -114,7 +114,8 @@ export function createAuthStore(client, { location = globalThis.location, histor
     async signOut() {
       await client.signOut();
       this.user = null;
-      if (this.wantsHub()) await this.signInWithAccount();
+      /* No redirect here: the Hub session is still open and would sign the user straight back in.
+         The login page (with its Hub button) is shown until the next reload. */
     },
   };
 }
