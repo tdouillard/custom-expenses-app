@@ -13,15 +13,18 @@ export const manageDialog = () => ({
   index: -1,
   draft: {},
   tagInputs: {},
+  direct: false, // opened straight on a new item (e.g. "New event"): closes after saving
 
   get config() { return COLLECTIONS[this.kind]; },
   get rows() { return listItems(this.$store.data.state, this.kind, this.config.sortBy); },
   get extraFields() { return this.config.fields.filter((f) => f.key !== 'name'); },
   get editing() { return this.index >= 0; },
 
-  open({ kind }) {
+  open({ kind, add = false }) {
     this.kind = kind;
     this.view = 'list';
+    this.direct = add;
+    if (add) this.add();
     this.openDialog();
   },
 
@@ -33,12 +36,23 @@ export const manageDialog = () => ({
     this.view = 'edit';
   },
   add() { this.startEdit(-1, blankItem(this.kind)); },
-  back() { this.view = 'list'; this.error = ''; },
+  back() {
+    if (this.direct) { this.closeDialog(); return; }
+    this.view = 'list'; this.error = '';
+  },
 
   async save() {
+    const isNew = this.index < 0;
     const result = await this.$store.data.commit((s) => saveItem(s, this.kind, this.index, this.draft));
-    if (result.error) this.error = result.error;
-    else this.back();
+    if (result.error) { this.error = result.error; return; }
+    if (this.direct && isNew && this.kind === 'events') {
+      const name = this.draft.name.trim();
+      this.closeDialog();
+      this.$store.nav.openEvent(name);
+      this.$store.nav.notify(this.$t('events.createdToast', { name }));
+      return;
+    }
+    this.back();
   },
 
   async remove() {

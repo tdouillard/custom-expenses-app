@@ -1,15 +1,62 @@
-.app-header { position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:.9rem 2rem;
-  background:rgba(14,20,38,.7); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); box-shadow:0 8px 30px rgba(0,0,0,.35); }
-.app-header h1 { margin:0; font-size:1.25rem; font-weight:700; letter-spacing:-.02em; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.header-actions { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; }
+/* App frame on top of Pebble's shell (pb-app / pb-top / pb-nav / pb-main). Values come from Pebble tokens. */
+:root { --app-fab: 56px; }
 
-main.dashboard { max-width:1400px; margin:2rem auto; padding:0 1rem; display:grid; grid-template-columns:1fr; gap:1.1rem; }
-.dashboard > * { display:block; min-width:0; }
-.dashboard > * > .card { height:100%; margin:0; }
-.dashboard > .stack { display:grid; gap:1.1rem; align-content:start; }
-@media (min-width:900px) {
-  main.dashboard { grid-template-columns:repeat(12, minmax(0, 1fr)); }
-  .dashboard > .span-4 { grid-column:span 4; }
-  .dashboard > .span-8 { grid-column:span 8; }
-  .dashboard > .span-12 { grid-column:span 12; }
+/* Include wrappers must not break the shell grid. */
+.contents { display: contents; }
+
+.app-top { display: flex; align-items: center; gap: var(--pb-s3); }
+.app-top__title { flex: 1 1 0; min-width: 0; }
+.app-top__title h1 { margin: 0; }
+.app-banner { max-width: var(--pb-max-w); margin: var(--pb-s4) auto 0; }
+
+.only-desktop { display: none !important; }
+@media (min-width: 1024px) {
+  .only-desktop { display: inline-flex !important; }
+  .only-phone { display: none !important; }
 }
+
+/* Phones: room for the floating add button above the tab bar. */
+@media (max-width: 1023.98px) { .pb-view { padding-bottom: calc(var(--app-fab) + var(--pb-s7)); } }
+.app-fab {
+  --pb-icon-size: 26px;
+  position: fixed; right: var(--pb-s4); bottom: calc(env(safe-area-inset-bottom) + 88px); z-index: 5;
+  width: var(--app-fab); height: var(--app-fab); padding: 0; border-radius: 50%;
+}
+
+/* Page head: title + actions */
+.app-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--pb-s3); margin-bottom: var(--pb-s5); }
+.app-head__text { flex: 1 1 240px; min-width: 0; }
+.app-head__actions { display: flex; flex-wrap: wrap; gap: var(--pb-s2); }
+.app-back { margin: 0 0 var(--pb-s2) calc(-1 * var(--pb-s3)); }
+
+.app-stats { margin-bottom: var(--pb-s5); --pb-cols: 2; }
+@media (min-width: 768px) { .app-stats { --pb-cols: 3; } }
+.app-stats > .pb-card { min-width: 0; }
+.pb-stat__val small { margin-left: 4px; }
+
+.amt-pos { color: var(--pb-ok); }
+.amt-neg { color: var(--pb-bad-text); }
+.amt-zero { color: var(--pb-mute); }
+
+.section { margin-top: var(--pb-s6); }
+.section:first-child { margin-top: 0; }
+.toggle-row { display: flex; align-items: center; gap: var(--pb-s3); margin-bottom: var(--pb-s4); }
+.toggle-row > label { flex: 1 1 0; min-width: 0; }
+.tabs-seg { margin-bottom: var(--pb-s5); max-width: 640px; }
+.date-head { margin: var(--pb-s5) 0 var(--pb-s2) var(--pb-s1); }
+.date-head:first-child { margin-top: 0; }
+
+/* Rows (expenses, payments, members) */
+.row-tags { display: flex; justify-content: flex-end; gap: var(--pb-s1); }
+.row-static { cursor: default; }
+.row-act { flex: none; }
+.pb-appicon--sm { width: 32px; height: 32px; font-size: 12px; }
+.pay-icon { --pb-icon-size: 18px; color: var(--pb-accent); }
+.big-v { font-size: var(--pb-fs-lg); }
+.person-card + .person-card { margin-top: var(--pb-s5); }
+.person-card .pb-card__head { padding-block: var(--pb-s4); }
+.empty-icon { --pb-icon-size: 32px; color: var(--pb-mute); }
+
+/* Profile menu in the top bar */
+.profile-menu { color: var(--pb-text); }
+.profile-language { display: grid; gap: var(--pb-s1); padding: var(--pb-s2) var(--pb-s3); font-size: var(--pb-fs-sm); color: var(--pb-mute); }

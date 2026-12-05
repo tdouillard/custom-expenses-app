@@ -1,72 +1,147 @@
-<dialog x-ref="dlg" id="expense-dlg">
-  <template x-if="form">
-    <form @submit.prevent="submit()" @input="recompute()" @change="recompute()">
-      <h2 id="dlg-title" x-text="$t(form.id ? 'expense.edit' : 'expense.new')"></h2>
-      <label><span x-text="$t('col.label')"></span> <input name="label" x-model="form.label" required></label>
-      <label><span x-text="$t('expense.eventCategory')"></span>
-        <select name="event" x-model="form.event" @change="onEventChange()">
-          <template x-for="n in $store.data.eventNames" :key="n">
-            <option :value="n" :selected="n === form.event" x-text="n"></option>
-          </template>
-          <option :value="NEW_EVENT" :selected="form.event === NEW_EVENT" x-text="$t('expense.newEventOption')"></option>
-        </select>
-      </label>
-      <div class="new-event" x-show="form.event === NEW_EVENT">
-        <label><span x-text="$t('expense.newEventName')"></span> <input name="newEvent" x-model="form.newEvent.name"></label>
-        <label><span x-text="$t('common.date')"></span> <input name="newEventDate" type="date" x-model="form.newEvent.date"></label>
-        <label><span x-text="$t('expense.peopleCommas')"></span> <input name="newEventPeople" x-model="form.newEvent.people"></label>
-      </div>
-      <label><span x-text="$t('expense.recipientOptional')"></span>
-        <select name="recipient" x-model="form.recipient">
-          <option value="" :selected="!form.recipient" x-text="$t('expenses.noRecipient')"></option>
-          <template x-for="p in recipients" :key="p">
-            <option :value="p" :selected="p === form.recipient" x-text="p"></option>
-          </template>
-        </select>
-      </label>
-      <label><span x-text="$t('col.paidBy')"></span>
-        <select name="paidBy" x-model="form.paidBy">
-          <template x-for="m in state.members" :key="m">
-            <option :value="m" :selected="m === form.paidBy" x-text="m"></option>
-          </template>
-        </select>
-      </label>
-      <label><span x-text="$t('expense.amount')"></span> <input name="amount" type="number" step="0.01" min="0" required x-model="form.amount"></label>
-      <label class="check"><input name="due" type="checkbox" x-model="form.due"> <span x-text="$t('expense.stillDue')"></span></label>
-      <label><span x-text="$t('col.order')"></span>
-        <select name="order" x-model="form.order">
-          <template x-for="o in orders" :key="o.value">
-            <option :value="o.value" :selected="o.value === form.order" x-text="$t(o.label)"></option>
-          </template>
-        </select>
-      </label>
-      <label><span x-text="$t('expense.comment')"></span> <input name="comment" x-model="form.comment"></label>
-      <fieldset>
-        <legend>
-          <span x-text="$t('col.split')"></span>
-          <select id="split-mode" x-model="form.mode">
-            <option value="equal" :selected="form.mode === 'equal'" x-text="$t('expense.equal')"></option>
-            <option value="custom" :selected="form.mode === 'custom'" x-text="$t('expense.custom')"></option>
-          </select>
-        </legend>
-        <div id="split-rows">
-          <template x-for="(s, m) in form.split" :key="m">
-            <div class="split-row">
-              <input type="checkbox" :data-m="m" :aria-label="$t('expense.participates', { name: m })" x-model="s.on">
-              <span x-text="m"></span>
-              <input type="number" step="0.01" min="0" :data-amt="m" :aria-label="$t('expense.shareOf', { name: m })"
-                     x-model="s.amount" :readonly="form.mode === 'equal' || !s.on">
+<dialog x-ref="dlg" id="expense-dlg" class="pb-sheet" aria-labelledby="dlg-title" @close="confirming = false">
+  <div class="pb-sheet__body">
+    <div class="pb-grabber" aria-hidden="true"></div>
+    <template x-if="form">
+      <form class="pb-form sheet-form" @submit.prevent="submit()" @input="recompute()" @change="recompute()" novalidate>
+        <div class="pb-sheet__head">
+          <div class="pb-fill">
+            <h2 class="pb-sheet__title" id="dlg-title" x-text="title"></h2>
+            <p class="pb-sheet__sub" x-text="form.id ? $t('expense.inEvent', { name: form.event }) : $t('expense.required')"></p>
+          </div>
+          <button type="button" class="pb-close" @click="closeDialog()" :aria-label="$t('common.close')"><svg class="pb-icon" x-icon="x"></svg></button>
+        </div>
+
+        <div class="sheet-fields">
+          <div>
+            <label class="pb-label" for="x-amount" x-text="$t('expense.amount') + ' *'"></label>
+            <input class="pb-input amount-input" id="x-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" x-model="form.amount">
+          </div>
+          <div>
+            <label class="pb-label" for="x-label" x-text="$t('expense.what') + ' *'"></label>
+            <input class="pb-input" id="x-label" name="label" x-model="form.label" :placeholder="$t('expense.whatPlaceholder')">
+          </div>
+          <div class="form-2">
+            <div>
+              <label class="pb-label" for="x-event" x-text="$t('col.event')"></label>
+              <select class="pb-select" id="x-event" name="event" x-model="form.event" @change="onEventChange()">
+                <template x-for="ev in $store.data.eventsByRecent" :key="ev.name">
+                  <option :value="ev.name" :selected="ev.name === form.event" x-text="ev.name"></option>
+                </template>
+                <option :value="NEW_EVENT" :selected="form.event === NEW_EVENT" x-text="$t('expense.newEventOption')"></option>
+              </select>
+            </div>
+            <div>
+              <label class="pb-label" for="x-date" x-text="$t('common.date')"></label>
+              <input class="pb-input" id="x-date" name="date" type="date" x-model="form.date">
+            </div>
+          </div>
+          <div class="new-event form-2" x-show="form.event === NEW_EVENT">
+            <div><label class="pb-label" for="x-new-event" x-text="$t('expense.newEventName')"></label><input class="pb-input" id="x-new-event" name="newEvent" x-model="form.newEvent.name"></div>
+            <div><label class="pb-label" for="x-new-date" x-text="$t('common.date')"></label><input class="pb-input" id="x-new-date" name="newEventDate" type="date" x-model="form.newEvent.date"></div>
+          </div>
+
+          <!-- Gift events: who receives it and where the delivery stands -->
+          <template x-if="gift">
+            <div class="sheet-fields">
+              <div>
+                <label class="pb-label" for="x-recipient" x-text="$t('gifts.giftFor')"></label>
+                <select class="pb-select" id="x-recipient" name="recipient" x-model="form.recipient">
+                  <option value="" :selected="!form.recipient" x-text="$t('gifts.notAssigned')"></option>
+                  <template x-for="p in recipients" :key="p"><option :value="p" :selected="p === form.recipient" x-text="p"></option></template>
+                </select>
+              </div>
+              <div>
+                <span class="pb-label" id="deliv-l" x-text="$t('gifts.delivery')"></span>
+                <div class="pb-seg" role="group" aria-labelledby="deliv-l">
+                  <template x-for="st in giftSteps" :key="st">
+                    <button type="button" :aria-pressed="form.delivery === st" @click="form.delivery = st" x-text="$t('delivery.' + st)"></button>
+                  </template>
+                </div>
+              </div>
             </div>
           </template>
+
+          <div>
+            <label class="pb-label" for="x-paid-by" x-text="$t('col.paidBy')"></label>
+            <select class="pb-select" id="x-paid-by" name="paidBy" x-model="form.paidBy">
+              <template x-for="m in state.members" :key="m"><option :value="m" :selected="m === form.paidBy" x-text="m === me ? $t('common.youName', { name: m }) : m"></option></template>
+            </select>
+          </div>
+
+          <div>
+            <span class="pb-label" id="split-l" x-text="$t('expense.splitBetween')"></span>
+            <div class="chips-row" role="group" aria-labelledby="split-l">
+              <template x-for="m in state.members" :key="m">
+                <button type="button" class="pb-btn pb-btn--sm" :aria-pressed="form.split[m].on" :data-m="m" @click="togglePerson(m)">
+                  <svg class="pb-icon" x-icon="check"></svg><span x-text="m"></span>
+                </button>
+              </template>
+            </div>
+            <p class="split-note pb-mt-2" id="split-sum" x-show="form.mode === 'equal'" x-text="equalNote"></p>
+            <div class="share-list pb-mt-3" x-show="form.mode === 'custom'">
+              <template x-for="m in people" :key="m">
+                <div class="share-row">
+                  <label :for="'share-' + m" x-text="m"></label>
+                  <input class="pb-input" :id="'share-' + m" type="number" inputmode="decimal" step="0.01" min="0" :data-amt="m" x-model="form.split[m].amount">
+                </div>
+              </template>
+              <p class="split-note" :class="{ 'amt-neg': !splitMatches }" x-text="$t('expense.splitTotal', { split: $fmt.eur(splitTotal), amount: $fmt.eur(amount) })"></p>
+            </div>
+          </div>
+
+          <details class="more" :open="more" @toggle="more = $el.open">
+            <summary><svg class="pb-icon" x-icon="chevdown"></svg><span x-text="$t('expense.moreOptions')"></span></summary>
+            <div class="more__body">
+              <div class="switch-row">
+                <span class="pb-field"><span x-text="$t('expense.customSplit')"></span><span class="pb-note" x-text="$t('expense.customSplitHint')"></span></span>
+                <button type="button" class="pb-switch" role="switch" id="split-mode" :aria-checked="form.mode === 'custom'" :aria-label="$t('expense.customSplit')" @click="setMode(form.mode !== 'custom')"></button>
+              </div>
+              <div class="switch-row">
+                <span class="pb-field"><span x-text="$t('expense.stillDue')"></span><span class="pb-note" x-text="$t('expense.stillDueHint')"></span></span>
+                <button type="button" class="pb-switch" role="switch" id="x-due" :aria-checked="form.due" :aria-label="$t('expense.stillDue')" @click="form.due = !form.due"></button>
+              </div>
+              <template x-if="!gift">
+                <div class="sheet-fields">
+                  <div>
+                    <label class="pb-label" for="x-recipient-free" x-text="$t('expense.recipientOptional')"></label>
+                    <input class="pb-input" id="x-recipient-free" name="recipient" list="x-recipients" x-model="form.recipient">
+                    <datalist id="x-recipients"><template x-for="p in recipients" :key="p"><option :value="p"></option></template></datalist>
+                  </div>
+                  <div>
+                    <label class="pb-label" for="x-delivery" x-text="$t('gifts.delivery')"></label>
+                    <select class="pb-select" id="x-delivery" name="delivery" x-model="form.delivery">
+                      <template x-for="o in deliveries" :key="o.value"><option :value="o.value" :selected="o.value === form.delivery" x-text="$t(o.label)"></option></template>
+                    </select>
+                  </div>
+                </div>
+              </template>
+              <div>
+                <label class="pb-label" for="x-comment" x-text="$t('expense.comment')"></label>
+                <input class="pb-input" id="x-comment" name="comment" x-model="form.comment">
+              </div>
+            </div>
+          </details>
         </div>
-        <div id="split-sum" class="hint" :class="{ neg: !splitMatches }"
-             x-text="$t('expense.splitTotal', { split: $fmt.eur(splitTotal), amount: $fmt.eur(amount) })"></div>
-      </fieldset>
-      <div class="form-error" role="alert" id="expense-error" x-cloak x-show="error" x-text="error"></div>
-      <menu>
-        <button type="button" id="cancel-expense" @click="closeDialog()" x-text="$t('common.cancel')"></button>
-        <button class="primary" type="submit" x-text="$t('common.save')"></button>
-      </menu>
-    </form>
-  </template>
+
+        <div class="pb-alert pb-alert--bad pb-mt-4" role="alert" id="expense-error" x-cloak x-show="error" x-text="error"></div>
+
+        <div class="pb-confirm pb-mt-4" x-show="confirming" x-cloak>
+          <p x-text="$t('expense.confirmDelete', { name: form.label })"></p>
+          <div class="pb-confirm__actions">
+            <button type="button" class="pb-btn" @click="confirming = false" x-text="$t('common.keep')"></button>
+            <button type="button" class="pb-btn pb-btn--danger-solid" id="confirm-delete-expense" @click="remove()" x-text="$t('common.delete')"></button>
+          </div>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="pb-btn pb-btn--danger" id="delete-expense" x-show="form.id" @click="confirming = true">
+            <svg class="pb-icon" x-icon="trash"></svg><span x-text="$t('common.delete')"></span>
+          </button>
+          <span class="spacer"></span>
+          <button type="button" class="pb-btn" id="cancel-expense" @click="closeDialog()" x-text="$t('common.cancel')"></button>
+          <button type="submit" class="pb-btn pb-btn--primary" id="save-expense" x-text="form.id ? $t('common.save') : $t('header.addExpense')"></button>
+        </div>
+      </form>
+    </template>
+  </div>
 </dialog>

@@ -1,10 +1,9 @@
 import { t } from '../core/i18n.js';
 
-/* Admin state: whether the user is an admin, which page is shown, and the users / events / access lists. */
+/* Admin state: whether the user is an admin, and the users / events / access lists. The page shown lives in the nav store. */
 export function createAdminStore(repository) {
   return {
     isAdmin: false,
-    view: 'dashboard',
     users: [],
     events: [],
     access: [],
@@ -25,7 +24,7 @@ export function createAdminStore(repository) {
     },
 
     reset() {
-      Object.assign(this, { isAdmin: false, view: 'dashboard', users: [], events: [], access: [], error: '' });
+      Object.assign(this, { isAdmin: false, users: [], events: [], access: [], error: '' });
     },
 
     async refresh() {

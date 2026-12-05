@@ -15,7 +15,7 @@ export class StateRepository {
   async load() {
     const [members, events, expenses, settlements] = await Promise.all([
       this.client.rest('/members?select=name,user_id&order=created_at,name'),
-      this.client.rest('/events?select=id,name,date,recipients&order=created_at,name'),
+      this.client.rest('/events?select=*&order=created_at,name'),
       this.client.rest('/expenses?select=id,event_id,data&order=updated_at,id'),
       this.client.rest('/settlements?select=id,data&order=created_at,id'),
     ]);
@@ -71,7 +71,7 @@ export class StateRepository {
     const ids = new Map(state.events.map((e) => [e.name, e.id]));
     return {
       members: state.members.map((name) => ({ name, user_id: state.memberUsers?.[name] || null })),
-      events: state.events.map((e) => ({ id: e.id, name: e.name, date: e.date || '', recipients: e.recipients || [] })),
+      events: state.events.map((e) => ({ id: e.id, name: e.name, date: e.date || '', type: e.type || 'regular', recipients: e.recipients || [] })),
       expenses: state.expenses.filter((x) => ids.has(x.event)).map(({ id, event, ...data }) => ({ id, event_id: ids.get(event), data })),
       settlements: state.settlements.map(({ id, ...data }) => ({ id, data })),
     };

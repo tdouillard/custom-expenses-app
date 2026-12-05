@@ -1,38 +1,58 @@
-<header class="app-header">
-  <h1 x-text="'💸 ' + $t('app.title')"></h1>
+<header class="pb-top app-top">
+  <div class="app-top__title">
+    <h1 class="pb-host__name pb-truncate" x-text="pageTitle()"></h1>
+    <p class="pb-host__status pb-truncate" x-text="statusLine()"></p>
+  </div>
 
-  <nav class="tabs" x-cloak x-show="$store.admin.isAdmin" :aria-label="$t('nav.label')">
-    <button id="nav-dashboard" :aria-current="$store.admin.view === 'dashboard' ? 'page' : null" @click="$store.admin.view = 'dashboard'" x-text="$t('nav.dashboard')"></button>
-    <button id="nav-admin" :aria-current="$store.admin.view === 'admin' ? 'page' : null" @click="$store.admin.view = 'admin'" x-text="$t('nav.admin')"></button>
-  </nav>
+  <button type="button" class="pb-btn pb-btn--icon pb-btn--round" id="share-btn" @click="$dispatch('open-share')"
+          :title="$t('header.share')" :aria-label="$t('header.share')"><svg class="pb-icon" x-icon="share"></svg></button>
+  <button type="button" class="pb-btn pb-btn--primary only-desktop" id="add-expense" @click="addExpense()">
+    <svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('header.addExpense')"></span>
+  </button>
+  <button type="button" class="pb-btn pb-btn--icon pb-btn--round" id="theme-btn" @click="toggleTheme()"
+          :aria-label="$t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')" :title="$t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')">
+    <svg class="pb-icon" x-icon="theme === 'dark' ? 'sun' : 'moon'"></svg>
+  </button>
 
-  <div class="header-actions">
-    <button id="share-btn" @click="$dispatch('open-share')" x-text="$t('header.share')"></button>
-    <button class="primary" id="add-expense" @click="$dispatch('open-expense')" x-text="$t('header.addExpense')"></button>
-
-    <div class="profile" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
-      <button class="avatar" id="profile-btn" aria-haspopup="menu" :aria-expanded="open" :aria-label="$t('menu.profile')"
-              @click="open = !open" x-text="$store.auth.initials"></button>
-      <div class="profile-menu" role="menu" x-cloak x-show="open" x-transition.opacity.scale.origin.top.right>
-        <div class="profile-info">
-          <span class="avatar avatar-lg" x-text="$store.auth.initials"></span>
-          <div>
-            <b x-text="$store.auth.displayName"></b>
-            <span class="muted user-email" x-text="$store.auth.user?.email"></span>
-            <span class="muted" x-text="$store.admin.isAdmin ? $t('role.admin') : $t('role.member')"></span>
-          </div>
+  <div class="profile" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+    <button type="button" class="avatar" id="profile-btn" aria-haspopup="menu" :aria-expanded="open" :aria-label="$t('menu.profile')"
+            @click="open = !open" x-text="$store.auth.initials"></button>
+    <div class="profile-menu" role="menu" x-cloak x-show="open" x-transition.opacity.scale.origin.top.right>
+      <div class="profile-info">
+        <span class="avatar avatar-lg" x-text="$store.auth.initials"></span>
+        <div>
+          <b x-text="$store.auth.displayName"></b>
+          <span class="muted user-email" x-text="$store.auth.user?.email"></span>
+          <span class="muted" x-text="$store.admin.isAdmin ? $t('role.admin') : $t('role.member')"></span>
         </div>
-        <label class="profile-language">
-          <span x-text="$t('language.label')"></span>
-          <select id="language-select" name="language" @change="setLanguage($event.target.value)">
-            <template x-for="l in $store.i18n.languages" :key="l.code">
-              <option :value="l.code" :selected="l.code === $store.i18n.lang" x-text="l.label"></option>
-            </template>
-          </select>
-        </label>
-        <button role="menuitem" id="nav-settings" @click="$store.admin.view = 'account'; open = false" x-text="$t('menu.settings')"></button>
-        <button role="menuitem" id="sign-out" class="danger" @click="open = false; $store.auth.signOut()" x-text="$t('menu.signOut')"></button>
       </div>
+      <label class="profile-language">
+        <span x-text="$t('language.label')"></span>
+        <select id="language-select" name="language" @change="setLanguage($event.target.value)">
+          <template x-for="l in $store.i18n.languages" :key="l.code">
+            <option :value="l.code" :selected="l.code === $store.i18n.lang" x-text="l.label"></option>
+          </template>
+        </select>
+      </label>
+      <button role="menuitem" id="nav-settings" @click="$store.nav.go('account'); open = false" x-text="$t('menu.settings')"></button>
+      <button role="menuitem" id="sign-out" class="danger" @click="open = false; $store.auth.signOut()" x-text="$t('menu.signOut')"></button>
     </div>
   </div>
 </header>
+
+<nav class="pb-nav" :aria-label="$t('nav.label')">
+  <div class="pb-nav__brand"><span x-text="$t('app.short')"></span><small x-text="$t('app.title')"></small></div>
+  <button type="button" class="pb-nav__btn" id="nav-events" :aria-current="$store.nav.isCurrent('events') ? 'page' : null" @click="$store.nav.go('events')">
+    <svg class="pb-icon" x-icon="calendar"></svg><span x-text="$t('nav.events')"></span>
+  </button>
+  <button type="button" class="pb-nav__btn" id="nav-balances" :aria-current="$store.nav.isCurrent('balances') ? 'page' : null" @click="$store.nav.go('balances')">
+    <svg class="pb-icon" x-icon="users"></svg><span x-text="$t('nav.balances')"></span>
+  </button>
+  <button type="button" class="pb-nav__btn" id="nav-activity" :aria-current="$store.nav.isCurrent('activity') ? 'page' : null" @click="$store.nav.go('activity')">
+    <svg class="pb-icon" x-icon="activity"></svg><span x-text="$t('nav.activity')"></span>
+  </button>
+  <div class="pb-nav__spacer"></div>
+  <button type="button" class="pb-nav__btn" id="nav-admin" x-cloak x-show="$store.admin.isAdmin" :aria-current="$store.nav.isCurrent('admin') ? 'page' : null" @click="$store.nav.go('admin')">
+    <svg class="pb-icon" x-icon="shield"></svg><span x-text="$t('nav.admin')"></span>
+  </button>
+</nav>

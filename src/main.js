@@ -11,16 +11,22 @@ import { adminPage } from './components/admin/admin.js';
 import { forgotPasswordPage } from './components/forgot-password/forgot-password.js';
 import { createAuthStore } from './stores/auth.js';
 import { createDataStore } from './stores/data.js';
+import { createNavStore } from './stores/nav.js';
+import { paintIcon } from './core/icons.js';
+import { initTheme } from './core/theme.js';
 import { appShell } from './components/app-shell/app-shell.js';
-import { collectionCard } from './components/collection-card/collection-card.js';
 import { expenseDialog } from './components/expense-dialog/expense-dialog.js';
-import { expenses } from './components/expenses/expenses.js';
+import { eventsPage } from './components/events/events.js';
+import { eventPage } from './components/event/event.js';
+import { balancesPage } from './components/balances/balances.js';
+import { activityPage } from './components/activity/activity.js';
+import { rowHelpers } from './components/event/rows.js';
 import { importDialog } from './components/import-dialog/import-dialog.js';
 import { manageDialog } from './components/manage-dialog/manage-dialog.js';
 import { shareDialog } from './components/share-dialog/share-dialog.js';
 import { settleDialog } from './components/settle-dialog/settle-dialog.js';
-import { settlementsCard } from './components/settlements/settlements.js';
 
+initTheme();
 const { supabaseUrl, supabaseKey } = window.APP_CONFIG;
 const client = new SupabaseClient({ url: supabaseUrl, key: supabaseKey });
 
@@ -35,7 +41,17 @@ document.addEventListener('alpine:init', () => {
   Alpine.store('data', createDataStore(new StateRepository(client)));
   Alpine.store('auth', createAuthStore(client));
   Alpine.store('admin', createAdminStore(new AdminRepository(client)));
-  Object.entries({ accountPage, forgotPasswordPage, adminPage, appShell, collectionCard, expenseDialog, expenses, importDialog, manageDialog, shareDialog, settleDialog, settlementsCard })
+  Alpine.store('nav', createNavStore((name) => Alpine.store('data').isGiftEvent(name)));
+  /* <svg class="pb-icon" x-icon="plus"> draws a Pebble outline icon; the expression may be dynamic. */
+  Alpine.directive('icon', (el, { expression }, { effect, evaluateLater }) => {
+    const known = /^[a-z-]+$/.test(expression);
+    if (known) { paintIcon(el, expression); return; }
+    const get = evaluateLater(expression);
+    effect(() => get((name) => paintIcon(el, name)));
+  });
+  /* Shared helpers for expense / payment rows ($row.tags(e), $row.initials(name)…). */
+  Alpine.magic('row', () => rowHelpers);
+  Object.entries({ accountPage, forgotPasswordPage, adminPage, appShell, activityPage, balancesPage, eventPage, eventsPage, expenseDialog, importDialog, manageDialog, shareDialog, settleDialog })
     .forEach(([name, factory]) => Alpine.data(name, factory));
 });
 

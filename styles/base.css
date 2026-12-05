@@ -1,64 +1,61 @@
-:root {
-  --bg:#141b2d; --bg2:#0b1020; --accent:#4f8cff; --accent2:#2dd4ff; --red:#ff6b8a; --ok:#3ddc97; --warn:#f5b84b;
-  --text:#e6ecff; --muted:#8c9abb; --border:rgba(140,160,210,.14);
-  --light:#1f2942; --dark:#080c18;
-  --raised:8px 8px 18px var(--dark), -6px -6px 16px var(--light);
-  --raised-sm:4px 4px 9px var(--dark), -3px -3px 8px var(--light);
-  --inset:inset 3px 3px 8px var(--dark), inset -3px -3px 8px var(--light);
-  --grad:linear-gradient(135deg, var(--accent), var(--accent2));
+/* The app uses the Pebble design system (vendor/pebble, loaded before this file).
+   The older pages (sign-in, settings, administration, popups) keep their own class names: their variables
+   are mapped to Pebble tokens here, so they follow the same colours, depth and light / dark theme. */
+:root, [data-theme] {
+  --bg: var(--pb-bg); --bg2: var(--pb-bg-2); --accent: var(--pb-accent); --accent2: var(--pb-accent);
+  --red: var(--pb-bad-text); --ok: var(--pb-ok); --warn: var(--pb-warn);
+  --text: var(--pb-text); --muted: var(--pb-mute); --border: var(--pb-line);
+  --light: var(--pb-light); --dark: var(--pb-dark);
+  --raised: var(--pb-raise); --raised-sm: var(--pb-raise-sm); --inset: var(--pb-inset);
+  --grad: var(--pb-accent);
 }
 * { box-sizing: border-box; }
 [x-cloak], [hidden] { display:none !important; }
-body { margin:0; min-height:100vh; font-family:'Inter','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif; font-size:15px; letter-spacing:-.005em; -webkit-font-smoothing:antialiased;
-  background:radial-gradient(1200px 600px at 10% -10%, #1c3a8a55, transparent 60%), linear-gradient(160deg, #18233f 0%, var(--bg) 40%, var(--bg2) 100%) fixed; color:var(--text); }
+body { margin:0; min-height:100vh; background:var(--pb-bg); color:var(--pb-text); }
 h1, h2 { margin:0 0 .6rem; }
-h2 { font-size:1.05rem; font-weight:650; letter-spacing:-.01em; }
-h3 { font-size:.8rem; margin:1.1rem 0 .4rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:600; }
-.card { background:linear-gradient(145deg, #1a233b, #111829); border-radius:22px; padding:1.25rem 1.5rem; box-shadow:var(--raised); border:1px solid var(--border); }
+h2 { font-family:var(--pb-font-display); font-size:1.05rem; font-weight:800; }
+h3 { font-size:.8rem; margin:1.1rem 0 .4rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+.card { background:var(--pb-bg); border-radius:var(--pb-r2); padding:1.25rem 1.5rem; box-shadow:var(--raised); }
 .card-head { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.4rem; }
 .card-head h2 { margin:0; }
 .head-actions { display:flex; gap:.6rem; flex-wrap:wrap; }
 
-button, select, input { font:inherit; color:var(--text); padding:.5rem .9rem; border:none; border-radius:12px; background:var(--bg); }
-select, input:not([type=checkbox]):not([type=file]) { box-shadow:var(--inset); outline:none; }
-select:focus, input:focus { box-shadow:var(--inset), 0 0 0 2px var(--accent); }
-button { cursor:pointer; font-weight:500; box-shadow:var(--raised-sm); transition:box-shadow .15s, transform .15s; }
-button:hover:not(:disabled) { transform:translateY(-1px); }
-button:active:not(:disabled) { box-shadow:var(--inset); transform:none; }
-button:disabled { opacity:.45; cursor:not-allowed; }
-button.primary { background:var(--grad); color:#06142e; font-weight:600; box-shadow:0 4px 16px rgba(79,140,255,.4); }
-button.primary:active:not(:disabled) { box-shadow:inset 2px 2px 6px rgba(0,0,0,.35); }
+/* Plain controls of the older pages. Pebble controls (pb-*) are left alone. */
+:where(button, select, input):not([class*="pb-"]) { font:inherit; color:var(--text); padding:.5rem .9rem; border:none; border-radius:var(--pb-r1); background:var(--bg); }
+:where(select, input:not([type=checkbox]):not([type=radio]):not([type=file])):not([class*="pb-"]) { min-height:40px; box-shadow:var(--inset); outline:none; }
+:where(select, input):not([class*="pb-"]):focus-visible { box-shadow:var(--inset), 0 0 0 2px var(--accent); }
+:where(button):not([class*="pb-"]) { cursor:pointer; font-weight:600; box-shadow:var(--raised-sm); transition:box-shadow var(--pb-t-fast), color var(--pb-t-fast); }
+:where(button):not([class*="pb-"]):active:not(:disabled) { box-shadow:var(--inset); }
+:where(button):not([class*="pb-"]):disabled { opacity:.45; cursor:not-allowed; }
+button.primary { background:var(--pb-accent); color:var(--pb-on-accent); }
 button.danger { color:var(--red); margin-right:auto; }
 button.link { background:none; box-shadow:none; padding:.1rem .3rem; }
-button.icon-btn { width:2.1rem; height:2.1rem; padding:0; border-radius:50%; display:inline-grid; place-items:center; flex:none; }
-input[type=checkbox] { accent-color:var(--accent); width:1rem; height:1rem; padding:0; box-shadow:none; }
-input[type=date] { color-scheme:dark; }
+button.icon-btn { width:2.5rem; height:2.5rem; padding:0; border-radius:50%; display:inline-grid; place-items:center; flex:none; }
+input[type=checkbox] { accent-color:var(--accent); width:1.1rem; height:1.1rem; padding:0; box-shadow:none; }
 
-.pos { color:var(--ok); } .neg { color:var(--red); } .hint, .muted { color:var(--muted); font-size:.85rem; }
+.pos { color:var(--ok); } .neg { color:var(--red); } .hint, .muted { color:var(--muted); font-size:var(--pb-fs-sm); }
 .inline { display:flex; gap:.6rem; flex-wrap:wrap; }
 ul { padding-left:1.2rem; margin:.3rem 0; }
-.chip { display:inline-flex; gap:.4rem; align-items:center; padding:.2rem .7rem; border-radius:999px; background:var(--bg); box-shadow:var(--raised-sm); font-size:.78rem; white-space:nowrap; }
-.chip b { font-weight:600; color:var(--accent2); font-variant-numeric:tabular-nums; }
+.chip { display:inline-flex; gap:.4rem; align-items:center; padding:.2rem .7rem; border-radius:999px; background:var(--bg); box-shadow:var(--raised-sm); font-size:.8rem; white-space:nowrap; }
 .chips { display:flex; flex-wrap:wrap; gap:.35rem; }
 
-.table-wrap { overflow-x:auto; margin-top:.7rem; padding:.5rem .5rem 0; border-radius:16px; box-shadow:inset 3px 3px 8px var(--dark); }
+.table-wrap { overflow-x:auto; margin-top:.7rem; padding:.5rem .5rem 0; border-radius:16px; box-shadow:var(--inset); }
 table { width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; }
 th, td { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--border); vertical-align:top; }
 tbody tr:last-child td { border-bottom:0; }
-th { color:var(--muted); font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; }
-tfoot td { font-weight:700; border-bottom:none; }
+th { color:var(--muted); font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
 
-dialog { border:1px solid var(--border); border-radius:24px; padding:1.5rem; width:min(480px,95vw); max-height:92vh; background:linear-gradient(145deg, #1c2640, #10172a); color:var(--text); box-shadow:var(--raised), 0 24px 60px rgba(0,0,0,.6); }
-dialog::backdrop { background:rgba(4,8,20,.65); backdrop-filter:blur(3px); }
-form, .stack-form { display:grid; gap:.7rem; }
-form label, .stack-form label { display:grid; gap:.25rem; font-size:.82rem; color:var(--muted); }
+/* Older popups (manage, import, share). Pebble sheets use .pb-sheet instead. */
+dialog:not(.pb-sheet) { border:0; border-radius:var(--pb-r3); padding:1.5rem; width:min(480px,95vw); max-height:92vh; background:var(--pb-bg); color:var(--text); box-shadow:0 10px 40px var(--pb-float); }
+dialog:not(.pb-sheet)::backdrop { background:var(--pb-overlay); }
+form:not(.pb-form), .stack-form { display:grid; gap:.7rem; }
+:where(form:not(.pb-form), .stack-form) label { display:grid; gap:.25rem; font-size:.85rem; color:var(--muted); }
 label.check { display:flex; gap:.5rem; align-items:center; color:inherit; }
 fieldset { border:none; border-radius:16px; box-shadow:var(--inset); display:grid; gap:.5rem; }
-legend { color:var(--muted); font-size:.82rem; }
+legend { color:var(--muted); font-size:.85rem; }
 menu { display:flex; justify-content:flex-end; gap:.6rem; padding:0; margin:.5rem 0 0; }
-.form-error, .form-info { border-radius:12px; padding:.5rem .8rem; font-size:.85rem; box-shadow:var(--inset); }
-.form-error { color:var(--red); background:rgba(255,107,138,.1); }
-.form-info { color:var(--ok); background:rgba(61,220,151,.08); }
+.form-error, .form-info { border-radius:12px; padding:.5rem .8rem; font-size:.9rem; box-shadow:var(--inset); }
+.form-error { color:var(--red); }
+.form-info { color:var(--ok); }
 .form-info p, .form-info ul { margin:.2rem 0; }
-.banner { max-width:1400px; margin:1rem auto 0; padding:.6rem 1rem; border-radius:12px; color:var(--red); background:rgba(255,107,138,.1); box-shadow:var(--inset); }
 .splash { text-align:center; margin-top:30vh; color:var(--muted); }

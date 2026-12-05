@@ -1,0 +1,73 @@
+<div class="app-head">
+  <div class="app-head__text">
+    <h2 class="pb-view__title" x-text="$t('events.title')"></h2>
+    <p class="pb-view__sub" x-text="$t('events.sub')"></p>
+  </div>
+  <div class="app-head__actions">
+    <button type="button" class="pb-btn" id="edit-members" @click="$dispatch('open-manage', { kind: 'members' })">
+      <svg class="pb-icon" x-icon="users"></svg><span x-text="$t('collections.members')"></span>
+    </button>
+    <button type="button" class="pb-btn" id="edit-events" @click="$dispatch('open-manage', { kind: 'events' })">
+      <svg class="pb-icon" x-icon="edit"></svg><span x-text="$t('events.manage')"></span>
+    </button>
+  </div>
+</div>
+
+<div class="pb-alert pb-alert--info" x-show="!me && $store.data.state.members.length" x-cloak>
+  <svg class="pb-icon" x-icon="info"></svg><span x-text="$t('events.linkHint')"></span>
+</div>
+
+<div class="pb-grid app-stats">
+  <template x-if="me">
+    <div class="pb-card pb-stat">
+      <span class="pb-stat__val" :class="$row.sign(overall.mine)" x-text="$fmt.eur(Math.abs(overall.mine))"></span>
+      <span class="pb-stat__cap" x-text="$t(youKey(overall.mine) + 'Overall', { amount: '' })"></span>
+    </div>
+  </template>
+  <div class="pb-card pb-stat">
+    <span class="pb-stat__val" x-text="$fmt.eur(overall.total)"></span>
+    <span class="pb-stat__cap" x-text="$t('events.spentAll')"></span>
+  </div>
+  <div class="pb-card pb-stat">
+    <span class="pb-stat__val" x-text="overall.open"></span>
+    <span class="pb-stat__cap" x-text="$t('events.paymentsLeft')"></span>
+  </div>
+</div>
+
+<div class="ev-grid" id="event-cards">
+  <template x-for="c in cards" :key="c.name">
+    <button type="button" class="pb-card ev-card" :data-event="c.name" @click="$store.nav.openEvent(c.name)">
+      <span class="ev-card__top">
+        <span class="pb-appicon pb-appicon--lg" :style="$row.hue(c.name)" aria-hidden="true">
+          <template x-if="c.s.gift"><svg class="pb-icon" x-icon="gift"></svg></template>
+          <template x-if="!c.s.gift"><span x-text="$row.initials(c.name)"></span></template>
+        </span>
+        <span class="pb-fill">
+          <span class="ev-card__name pb-truncate" x-text="c.name"></span>
+          <span class="ev-card__date" x-text="($fmt.fmtDate(c.date) || $t('common.noDate')) + ' · ' + $t('common.expenseCount', { count: c.s.count })"></span>
+        </span>
+        <svg class="pb-icon pb-chev" x-icon="chev"></svg>
+      </span>
+      <span class="ev-card__figs">
+        <span><span class="fig__v" x-text="$fmt.eur(c.s.total)"></span><span class="fig__c" x-text="$t('events.total')"></span></span>
+        <span x-show="me"><span class="fig__v" x-text="$fmt.eur(c.s.myShare)"></span><span class="fig__c" x-text="$t('events.yourShare')"></span></span>
+        <span x-show="!me"><span class="fig__v" x-text="c.s.unpaid"></span><span class="fig__c" x-text="$t('events.unpaidCount')"></span></span>
+      </span>
+      <span class="ev-card__tags">
+        <span x-show="me" class="pb-tag" :class="'pb-tag--' + youTag(c.s.myBalance)" x-text="$t(youKey(c.s.myBalance), { amount: $fmt.eur(Math.abs(c.s.myBalance)) })"></span>
+        <span x-show="c.s.gift" class="pb-tag pb-tag--accent" x-text="$t('events.giftsDelivered', { done: c.s.delivered, count: c.s.gifts })"></span>
+        <span x-show="c.s.unpaid" class="pb-tag pb-tag--bad" x-text="$t('events.unpaidTag', { count: c.s.unpaid })"></span>
+        <span x-show="!c.s.gift && c.s.awaiting" class="pb-tag pb-tag--warn" x-text="$t('events.awaitingTag', { count: c.s.awaiting })"></span>
+      </span>
+    </button>
+  </template>
+  <button type="button" class="pb-card ev-card ev-new" id="new-event" @click="$dispatch('open-manage', { kind: 'events', add: true })">
+    <svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('collections.newEvent')"></span>
+  </button>
+</div>
+
+<div class="pb-card pb-empty pb-mt-5" x-show="!$store.data.state.members.length" x-cloak>
+  <svg class="pb-icon empty-icon" x-icon="users"></svg>
+  <p x-text="$t('balances.addMembers')"></p>
+  <button type="button" class="pb-btn" @click="$dispatch('open-manage', { kind: 'members', add: true })" x-text="$t('collections.addMember')"></button>
+</div>

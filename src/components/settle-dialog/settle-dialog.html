@@ -1,25 +1,75 @@
-<dialog x-ref="dlg" id="settle-dlg">
-  <form @submit.prevent="submit()">
-    <h2 x-text="$t('settle.title')"></h2>
-    <label><span x-text="$t('settle.from')"></span>
-      <select name="from" x-model="form.from">
-        <template x-for="m in $store.data.state.members" :key="m">
-          <option :value="m" :selected="m === form.from" x-text="m"></option>
-        </template>
-      </select>
-    </label>
-    <label><span x-text="$t('settle.to')"></span>
-      <select name="to" x-model="form.to">
-        <template x-for="m in $store.data.state.members" :key="m">
-          <option :value="m" :selected="m === form.to" x-text="m"></option>
-        </template>
-      </select>
-    </label>
-    <label><span x-text="$t('settle.amount')"></span> <input name="amount" type="number" step="0.01" min="0.01" required x-model="form.amount"></label>
-    <div class="form-error" role="alert" id="settle-error" x-cloak x-show="error" x-text="error"></div>
-    <menu>
-      <button type="button" @click="closeDialog()" x-text="$t('common.cancel')"></button>
-      <button class="primary" type="submit" x-text="$t('common.save')"></button>
-    </menu>
-  </form>
+<dialog x-ref="dlg" id="settle-dlg" class="pb-sheet" aria-labelledby="settle-title" @close="confirming = false">
+  <div class="pb-sheet__body">
+    <div class="pb-grabber" aria-hidden="true"></div>
+    <form class="pb-form sheet-form" @submit.prevent="submit()" novalidate>
+      <div class="pb-sheet__head">
+        <div class="pb-fill">
+          <h2 class="pb-sheet__title" id="settle-title" x-text="form.id ? $t('payments.edit') : $t('settlements.record')"></h2>
+          <p class="pb-sheet__sub" x-text="$t('payments.sub')"></p>
+        </div>
+        <button type="button" class="pb-close" @click="closeDialog()" :aria-label="$t('common.close')"><svg class="pb-icon" x-icon="x"></svg></button>
+      </div>
+
+      <div class="pb-alert pb-alert--info prefill-note" x-show="prefilled">
+        <svg class="pb-icon" x-icon="info"></svg><span x-text="$t('payments.prefilled')"></span>
+      </div>
+
+      <div class="sheet-fields">
+        <div class="form-2">
+          <div>
+            <label class="pb-label" for="p-from" x-text="$t('settle.from')"></label>
+            <select class="pb-select" id="p-from" name="from" x-model="form.from">
+              <template x-for="m in members" :key="m"><option :value="m" :selected="m === form.from" x-text="m"></option></template>
+            </select>
+          </div>
+          <div>
+            <label class="pb-label" for="p-to" x-text="$t('settle.to')"></label>
+            <select class="pb-select" id="p-to" name="to" x-model="form.to">
+              <template x-for="m in members" :key="m"><option :value="m" :selected="m === form.to" x-text="m"></option></template>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="pb-label" for="p-amount" x-text="$t('settle.amount') + ' *'"></label>
+          <input class="pb-input amount-input" id="p-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" x-model="form.amount">
+        </div>
+        <div class="form-2">
+          <div>
+            <label class="pb-label" for="p-date" x-text="$t('payments.date') + ' *'"></label>
+            <input class="pb-input" id="p-date" name="date" type="date" x-model="form.date">
+          </div>
+          <div>
+            <label class="pb-label" for="p-event" x-text="$t('payments.event')"></label>
+            <select class="pb-select" id="p-event" name="event" x-model="form.event">
+              <option value="" :selected="!form.event" x-text="$t('payments.noEvent')"></option>
+              <template x-for="ev in $store.data.eventsByRecent" :key="ev.name"><option :value="ev.name" :selected="ev.name === form.event" x-text="ev.name"></option></template>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="pb-label" for="p-note" x-text="$t('payments.note')"></label>
+          <input class="pb-input" id="p-note" name="note" x-model="form.note" :placeholder="$t('payments.notePlaceholder')">
+        </div>
+      </div>
+
+      <div class="pb-alert pb-alert--bad pb-mt-4" role="alert" id="settle-error" x-cloak x-show="error" x-text="error"></div>
+
+      <div class="pb-confirm pb-mt-4" x-show="confirming" x-cloak>
+        <p x-text="$t('settlements.confirmDelete')"></p>
+        <div class="pb-confirm__actions">
+          <button type="button" class="pb-btn" @click="confirming = false" x-text="$t('common.keep')"></button>
+          <button type="button" class="pb-btn pb-btn--danger-solid" id="confirm-delete-payment" @click="remove()" x-text="$t('common.delete')"></button>
+        </div>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="pb-btn pb-btn--danger" id="delete-payment" x-show="form.id" @click="confirming = true">
+          <svg class="pb-icon" x-icon="trash"></svg><span x-text="$t('common.delete')"></span>
+        </button>
+        <span class="spacer"></span>
+        <button type="button" class="pb-btn" @click="closeDialog()" x-text="$t('common.cancel')"></button>
+        <button type="submit" class="pb-btn pb-btn--primary" id="save-payment" x-text="form.id ? $t('common.save') : $t('settlements.record')"></button>
+      </div>
+    </form>
+  </div>
 </dialog>

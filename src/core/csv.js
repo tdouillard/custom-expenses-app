@@ -92,7 +92,7 @@ export function importExpenses(state, text, event) {
     const rest = idx.rest >= 0 ? parseAmount(r[idx.rest]) : 0;
     added.push({
       id: newId(), label, event, recipient: '', paidBy: payer, amount,
-      split: splitEqually(amount, state.members), due: rest > 0, order: 'na',
+      split: splitEqually(amount, state.members), due: rest > 0, delivery: 'none', date: '',
       comment: idx.status >= 0 ? (r[idx.status] || '').trim() : '',
     });
   });

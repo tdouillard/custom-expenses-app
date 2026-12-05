@@ -6,8 +6,10 @@ export const importDialog = () => ({
   event: '',
   result: null,
 
-  open() {
-    this.event = this.$store.data.eventNames[0] ?? '';
+  /* detail.event pre-selects the event being viewed. */
+  open(detail = {}) {
+    const names = this.$store.data.eventNames;
+    this.event = names.includes(detail?.event) ? detail.event : (names[0] ?? '');
     this.result = null;
     this.openDialog();
   },

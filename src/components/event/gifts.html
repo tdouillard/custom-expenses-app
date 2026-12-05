@@ -1,0 +1,124 @@
+<div class="pb-grid gift-stats" id="gift-stats">
+  <div class="pb-card pb-stat">
+    <span class="pb-stat__val"><span x-text="board.stats.covered"></span><small x-text="'/ ' + board.stats.recipients"></small></span>
+    <span class="pb-stat__cap" x-text="$t('gifts.statCovered')"></span>
+    <span class="pb-meter" aria-hidden="true"><i :style="meter(board.stats.covered, board.stats.recipients)"></i></span>
+  </div>
+  <div class="pb-card pb-stat">
+    <span class="pb-stat__val" x-text="$fmt.eur(board.stats.budget)"></span>
+    <span class="pb-stat__cap" x-text="$t('gifts.statBudget', { count: board.stats.gifts })"></span>
+  </div>
+  <div class="pb-card pb-stat">
+    <span class="pb-stat__val" :class="board.stats.unpaid ? 'amt-neg' : 'amt-pos'" x-text="$fmt.eur(board.stats.paid)"></span>
+    <span class="pb-stat__cap" x-text="board.stats.unpaid ? $t('gifts.statPaidLeft', { amount: $fmt.eur(board.stats.unpaid) }) : $t('gifts.statPaidAll')"></span>
+    <span class="pb-meter" aria-hidden="true"><i :style="meter(board.stats.paid, board.stats.budget)"></i></span>
+  </div>
+  <div class="pb-card pb-stat">
+    <span class="pb-stat__val"><span x-text="board.stats.delivered"></span><small x-text="'/ ' + board.stats.gifts"></small></span>
+    <span class="pb-stat__cap" x-text="$t('gifts.statDelivered', { pct: pct(board.stats.delivered, board.stats.gifts) })"></span>
+    <span class="pb-meter" aria-hidden="true"><i :style="meter(board.stats.delivered, board.stats.gifts)"></i></span>
+  </div>
+</div>
+
+<div class="pb-seg gift-filter" role="group" :aria-label="$t('gifts.filterLabel')">
+  <template x-for="f in giftFilters" :key="f.id">
+    <button type="button" :data-filter="f.id" :aria-pressed="nav.giftFilter === f.id" @click="nav.giftFilter = f.id" x-text="f.label"></button>
+  </template>
+</div>
+
+<div class="gift-board" id="gift-board" x-show="board.people.length || board.unassigned.length">
+  <template x-for="p in board.people" :key="p.name">
+    <section class="pb-card gift-card" :aria-label="$t('gifts.for', { name: p.name })">
+      <div class="pb-card__head">
+        <span class="pb-appicon" :style="$row.hue(p.name)" aria-hidden="true" x-text="$row.initials(p.name)"></span>
+        <div class="pb-fill">
+          <div class="pb-card__title pb-truncate" x-text="p.name"></div>
+          <div class="pb-card__meta" x-text="$t('gifts.count', { count: p.count }) + (p.listed ? '' : ' · ' + $t('gifts.notListed'))"></div>
+        </div>
+        <div class="gift-total">
+          <span class="pb-row-btn__v" x-text="$fmt.eur(p.total)"></span>
+          <span class="pb-tag" :class="{ none: 'pb-tag--bad', pending: 'pb-tag--warn', done: 'pb-tag--ok' }[p.status]"
+                x-text="p.status === 'none' ? $t('gifts.noGift') : p.status === 'pending' ? $t('gifts.toDeliver', { count: p.left }) : $t('gifts.allDelivered')"></span>
+        </div>
+      </div>
+      <div class="pb-list" x-show="p.gifts.length">
+        <template x-for="g in p.gifts" :key="g.id">
+          <div class="gift-row">
+            <button type="button" class="pb-row-btn" :data-edit="g.id" @click="edit(g)" :aria-label="$t('common.editItem', { name: g.label })">
+              <span class="pb-appicon pb-appicon--sm" :style="$row.hue(g.paidBy)" aria-hidden="true" x-text="$row.initials(g.paidBy)"></span>
+              <span class="pb-row-btn__main">
+                <span class="pb-row-btn__name" x-text="g.label"></span>
+                <span class="pb-row-btn__meta" x-text="$t('gifts.boughtBy', { name: who(g.paidBy) }) + (g.date ? ' · ' + $fmt.fmtDate(g.date) : '')"></span>
+              </span>
+              <span class="pb-row-btn__v" x-text="$fmt.eur(g.amount)"></span>
+            </button>
+            <div class="gift-row__status">
+              <span class="pb-tag" :class="'pb-tag--' + $row.payment(g).tag" x-text="$t($row.payment(g).label)"></span>
+              <span class="pb-tag" :class="'pb-tag--' + $row.delivery(g.delivery).tag" x-text="$t($row.delivery(g.delivery).label)"></span>
+              <span class="steps" aria-hidden="true" x-show="$row.step(g) >= 0">
+                <template x-for="(st, i) in $row.steps" :key="st"><i :class="i <= $row.step(g) ? 'on' : ''"></i></template>
+              </span>
+              <span class="grow"></span>
+              <button type="button" class="pb-btn pb-btn--sm" x-show="g.due" data-quick="paid" :data-id="g.id" @click="quick(g, 'paid')">
+                <svg class="pb-icon" x-icon="check"></svg><span x-text="$t('gifts.markPaid')"></span>
+              </button>
+              <button type="button" class="pb-btn pb-btn--sm" x-show="$row.nextKey(g)" data-quick="step" :data-id="g.id" @click="quick(g, 'step')">
+                <svg class="pb-icon" x-icon="right"></svg><span x-text="$t($row.nextKey(g))"></span>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="gift-empty" x-show="!p.count">
+        <p x-text="$t('gifts.nobody', { name: p.name })"></p>
+        <button type="button" class="pb-btn pb-btn--sm" :data-add-gift="p.name" @click="addGift(p.name)">
+          <svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('gifts.addFor', { name: p.name })"></span>
+        </button>
+      </div>
+    </section>
+  </template>
+
+  <section class="pb-card gift-card" x-show="board.unassigned.length" :aria-label="$t('gifts.unassigned')">
+    <div class="pb-card__head">
+      <div class="pb-fill"><div class="pb-card__title" x-text="$t('gifts.unassigned')"></div><div class="pb-card__meta" x-text="$t('gifts.unassignedHint')"></div></div>
+    </div>
+    <div class="pb-list">
+      <template x-for="g in board.unassigned" :key="g.id">
+        <button type="button" class="pb-row-btn" :data-edit="g.id" @click="edit(g)" :aria-label="$t('common.editItem', { name: g.label })">
+          <span class="pb-appicon pb-appicon--sm" :style="$row.hue(g.paidBy)" aria-hidden="true" x-text="$row.initials(g.paidBy)"></span>
+          <span class="pb-row-btn__main"><span class="pb-row-btn__name" x-text="g.label"></span><span class="pb-row-btn__meta" x-text="$row.meta(g, me)"></span></span>
+          <span class="pb-row-btn__v" x-text="$fmt.eur(g.amount)"></span>
+        </button>
+      </template>
+    </div>
+  </section>
+</div>
+
+<div class="pb-card pb-empty" x-show="!board.people.length && !board.unassigned.length">
+  <svg class="pb-icon empty-icon" x-icon="gift"></svg>
+  <p x-text="nav.giftFilter === 'unpaid' ? $t('gifts.emptyUnpaid') : nav.giftFilter === 'undelivered' ? $t('gifts.emptyUndelivered') : $t('gifts.emptyAll')"></p>
+  <button type="button" class="pb-btn" x-show="nav.giftFilter !== 'all'" @click="nav.giftFilter = 'all'" x-text="$t('gifts.showAll')"></button>
+  <button type="button" class="pb-btn" x-show="nav.giftFilter === 'all'" @click="$dispatch('open-manage', { kind: 'events' })" x-text="$t('gifts.addRecipients')"></button>
+</div>
+
+<div class="section">
+  <h3 class="pb-section-title" x-text="$t('gifts.whoPaid', { name: ev?.name || '' })"></h3>
+  <div class="pb-list">
+    <template x-for="r in standing.rows" :key="r.member">
+      <div class="pb-row-btn row-static">
+        <span class="pb-appicon pb-appicon--sm" :style="$row.hue(r.member)" aria-hidden="true" x-text="$row.initials(r.member)"></span>
+        <span class="pb-row-btn__main">
+          <span class="pb-row-btn__name" x-text="who(r.member)"></span>
+          <span class="pb-row-btn__meta" x-text="$t('balances.paidShare', { paid: $fmt.eur(r.paid), share: $fmt.eur(r.share) })"></span>
+        </span>
+        <span class="pb-row-btn__side">
+          <span class="pb-row-btn__v" :class="$row.sign(r.balance)" x-text="$fmt.signedEur(r.balance)"></span>
+          <span class="pb-row-btn__c" x-text="$t($row.balanceKey(r.balance))"></span>
+        </span>
+      </div>
+    </template>
+  </div>
+  <button type="button" class="pb-btn pb-mt-4" @click="setTab('balances')">
+    <svg class="pb-icon" x-icon="transfer"></svg><span x-text="$t('gifts.settleUp')"></span>
+  </button>
+</div>

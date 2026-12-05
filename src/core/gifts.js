@@ -1,0 +1,77 @@
+import { round } from './logic.js';
+import { DELIVERY_STEPS, isDelivered } from './expenses.js';
+
+/* Gift-exchange events: every person on the event's recipient list should receive at least one gift,
+   and every gift is an expense whose `recipient` is that person. */
+
+export const isGiftEvent = (state, name) => state.events.find((e) => e.name === name)?.type === 'gifts';
+
+/* Expenses that count as gifts in an event: those with a recipient or a delivery step. */
+export const giftsOf = (state, event) => state.expenses.filter((e) => e.event === event && (e.recipient || (e.delivery && e.delivery !== 'none')));
+
+const FILTERS = {
+  all: () => true,
+  unpaid: (g) => !!g.due,
+  undelivered: (g) => !isDelivered(g),
+};
+export const GIFT_FILTERS = Object.keys(FILTERS);
+
+/* Everything the Gifts board shows for one event: summary figures, one entry per recipient
+   (recipient list first, then people only found on gifts) and the gifts nobody is assigned to.
+   `filter` ('all' | 'unpaid' | 'undelivered') hides non-matching gifts and recipients without a match. */
+export function giftBoard(state, event, filter = 'all') {
+  const ev = state.events.find((e) => e.name === event);
+  const listed = ev?.recipients || [];
+  const gifts = giftsOf(state, event);
+  const match = FILTERS[filter] || FILTERS.all;
+  const sum = (list) => round(list.reduce((t, g) => t + g.amount, 0));
+  const extra = [...new Set(gifts.map((g) => g.recipient).filter((r) => r && !listed.includes(r)))];
+
+  const people = [...listed, ...extra].map((name) => {
+    const all = gifts.filter((g) => g.recipient === name);
+    const left = all.filter((g) => !isDelivered(g)).length;
+    return {
+      name,
+      listed: listed.includes(name),
+      gifts: all.filter(match),
+      count: all.length,
+      total: sum(all),
+      left,
+      status: !all.length ? 'none' : left ? 'pending' : 'done',
+    };
+  }).filter((p) => filter === 'all' || p.gifts.length);
+
+  const budget = sum(gifts);
+  const unpaid = sum(gifts.filter((g) => g.due));
+  const delivered = gifts.filter(isDelivered).length;
+  return {
+    people,
+    unassigned: gifts.filter((g) => !g.recipient && match(g)),
+    stats: {
+      recipients: listed.length,
+      covered: listed.filter((r) => gifts.some((g) => g.recipient === r)).length,
+      gifts: gifts.length,
+      budget,
+      paid: round(budget - unpaid),
+      unpaid,
+      unpaidCount: gifts.filter((g) => g.due).length,
+      delivered,
+      undelivered: gifts.length - delivered,
+    },
+  };
+}
+
+/* Moves a gift to the next delivery step (To order → Ordered → Received → Given). */
+export function advanceDelivery(state, id) {
+  const e = state.expenses.find((x) => x.id === id);
+  if (!e) return {};
+  const i = DELIVERY_STEPS.indexOf(e.delivery);
+  e.delivery = DELIVERY_STEPS[Math.min(i + 1, DELIVERY_STEPS.length - 1)] || DELIVERY_STEPS[0];
+  return {};
+}
+
+export function markPaid(state, id) {
+  const e = state.expenses.find((x) => x.id === id);
+  if (e) e.due = false;
+  return {};
+}

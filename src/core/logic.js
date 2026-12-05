@@ -13,23 +13,40 @@ export function splitEqually(amount, people) {
   return out;
 }
 
+/* Expenses and settlements that count for `event` (all of them when `event` is empty).
+   A settlement counts for an event only when it is linked to it. */
+const inEvent = (event) => (x) => !event || x.event === event;
+
 /* Net balance per member (positive = is owed money).
-   `current` counts only expenses already paid; `projected` counts all of them. */
-export function computeBalances(state, { projected = false } = {}) {
+   `current` counts only expenses already paid; `projected` counts all of them. `event` limits it to one event. */
+export function computeBalances(state, { projected = false, event = '' } = {}) {
   const bal = {};
   state.members.forEach((m) => (bal[m] = 0));
-  state.expenses.forEach((e) => {
+  state.expenses.filter(inEvent(event)).forEach((e) => {
     if (!projected && e.due) return;
     bal[e.paidBy] = round((bal[e.paidBy] || 0) + e.amount);
     Object.entries(e.split || {}).forEach(([m, v]) => {
       bal[m] = round((bal[m] || 0) - v);
     });
   });
-  (state.settlements || []).forEach((s) => {
+  (state.settlements || []).filter(inEvent(event)).forEach((s) => {
     bal[s.from] = round((bal[s.from] || 0) + s.amount);
     bal[s.to] = round((bal[s.to] || 0) - s.amount);
   });
   return bal;
+}
+
+/* What each member paid and owes (their share), optionally for one event. Same rules as computeBalances. */
+export function paidAndShare(state, { projected = false, event = '' } = {}) {
+  const paid = {};
+  const share = {};
+  state.members.forEach((m) => { paid[m] = 0; share[m] = 0; });
+  state.expenses.filter(inEvent(event)).forEach((e) => {
+    if (!projected && e.due) return;
+    paid[e.paidBy] = round((paid[e.paidBy] || 0) + e.amount);
+    Object.entries(e.split || {}).forEach(([m, v]) => { share[m] = round((share[m] || 0) + v); });
+  });
+  return { paid, share };
 }
 
 /* Minimal list of transfers that settles the balances. */

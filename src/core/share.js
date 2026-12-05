@@ -28,7 +28,7 @@ export function buildShareMessage(state) {
   const settlements = state.settlements || [];
   if (settlements.length) {
     lines.push('', t('share.settledDone'));
-    settlements.forEach((s) => lines.push(`• ${s.from} → ${s.to} : ${eur(s.amount)}${s.date ? ` (${fmtDate(s.date)})` : ''}`));
+    settlements.forEach((s) => lines.push(`• ${s.from} → ${s.to} : ${eur(s.amount)}${s.date ? ` (${fmtDate(s.date)})` : ''}${s.event ? ` — ${s.event}` : ''}`));
   }
 
   lines.push('', t('share.totalsPerMember'));

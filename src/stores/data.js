@@ -1,5 +1,7 @@
 import { emptyState, eventNames } from '../core/state.js';
-import { computeBalances, computeTotals, suggestTransfers } from '../core/logic.js';
+import { computeBalances, computeTotals, paidAndShare, round, suggestTransfers } from '../core/logic.js';
+import { awaitingDelivery, isDelivered, sumAmounts } from '../core/expenses.js';
+import { giftBoard, giftsOf } from '../core/gifts.js';
 import { balanceLabel } from '../core/format.js';
 import { t } from '../core/i18n.js';
 
@@ -26,6 +28,52 @@ export function createDataStore(repository) {
     },
     get transfers() { return suggestTransfers(this.balances); },
     get totals() { return computeTotals(this.state); },
+
+    /* The member that stands for the signed-in user (linked in the members list or the settings), if any. */
+    memberOf(userId) {
+      return Object.entries(this.state.memberUsers || {}).find(([, id]) => id === userId)?.[0] || '';
+    },
+    event(name) { return this.state.events.find((e) => e.name === name) || null; },
+    isGiftEvent(name) { return this.event(name)?.type === 'gifts'; },
+    /* Events, most recent first (undated last). */
+    get eventsByRecent() {
+      return [...this.state.events].sort((a, b) => (b.date || '0').localeCompare(a.date || '0') || a.name.localeCompare(b.name));
+    },
+    expensesOf(event) {
+      return this.state.expenses.filter((e) => e.event === event)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(a.label).localeCompare(String(b.label)));
+    },
+    paymentsOf(event) {
+      return this.state.settlements.filter((s) => (event === null ? !s.event : s.event === event))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    },
+    /* Per-member figures for one event ('' = every event): balance, paid, share, and the payments that settle it. */
+    standing(event = '', projected = false) {
+      const balances = computeBalances(this.state, { projected, event });
+      const { paid, share } = paidAndShare(this.state, { projected, event });
+      const rows = this.state.members.map((member) => ({ member, balance: balances[member] ?? 0, paid: paid[member] ?? 0, share: share[member] ?? 0 }));
+      return { balances, rows, transfers: suggestTransfers(balances) };
+    },
+    /* What an event card shows. `me` is the signed-in user's member name ('' when not linked). */
+    eventSummary(name, me = '') {
+      const expenses = this.state.expenses.filter((e) => e.event === name);
+      const gift = this.isGiftEvent(name);
+      const gifts = gift ? giftsOf(this.state, name) : [];
+      const balances = computeBalances(this.state, { event: name });
+      const { share } = paidAndShare(this.state, { event: name, projected: true });
+      return {
+        count: expenses.length,
+        total: sumAmounts(expenses),
+        myShare: me ? round(share[me] || 0) : 0,
+        myBalance: me ? (balances[me] ?? 0) : 0,
+        unpaid: expenses.filter((e) => e.due).length,
+        awaiting: expenses.filter(awaitingDelivery).length,
+        gift,
+        gifts: gifts.length,
+        delivered: gifts.filter(isDelivered).length,
+      };
+    },
+    giftBoard(name, filter = 'all') { return giftBoard(this.state, name, filter); },
 
     async load() {
       this.loading = true;

@@ -1,0 +1,29 @@
+<div class="pb-list" id="rows" x-show="expenses.length">
+  <template x-for="e in expenses" :key="e.id">
+    <button type="button" class="pb-row-btn" :data-edit="e.id" @click="edit(e)" :aria-label="$t('common.editItem', { name: e.label })">
+      <span class="pb-appicon pb-appicon--sm" :style="$row.hue(e.paidBy)" aria-hidden="true" x-text="$row.initials(e.paidBy)"></span>
+      <span class="pb-row-btn__main">
+        <span class="pb-row-btn__name" x-text="e.label"></span>
+        <span class="pb-row-btn__meta" x-text="$row.meta(e, me)"></span>
+      </span>
+      <span class="pb-row-btn__side">
+        <span class="pb-row-btn__v" x-text="$fmt.eur(e.amount)"></span>
+        <span class="pb-row-btn__c" x-show="me" x-text="(e.split?.[me] || 0) > 0 ? $t('row.yourShare', { amount: $fmt.eur(e.split[me]) }) : $t('row.notYourShare')"></span>
+        <span class="row-tags" x-show="$row.tags(e).length">
+          <template x-for="tg in $row.tags(e)" :key="tg.key"><span class="pb-tag" :class="'pb-tag--' + tg.tag" x-text="$t(tg.key)"></span></template>
+        </span>
+      </span>
+    </button>
+  </template>
+</div>
+<div class="pb-list pb-mt-3" x-show="expenses.length">
+  <div class="pb-row-btn pb-row-btn--compact row-static">
+    <span class="pb-row-btn__main"><span class="pb-row-btn__name" x-text="$t('expenses.total')"></span></span>
+    <span class="pb-row-btn__v" id="expenses-total" x-text="$fmt.eur(summary.total)"></span>
+  </div>
+</div>
+<div class="pb-card pb-empty" x-show="!expenses.length">
+  <svg class="pb-icon empty-icon" x-icon="calendar"></svg>
+  <p x-text="$t('expenses.emptyEvent', { name: ev?.name || '' })"></p>
+  <button type="button" class="pb-btn pb-btn--primary" @click="addExpense()"><svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('header.addExpense')"></span></button>
+</div>
