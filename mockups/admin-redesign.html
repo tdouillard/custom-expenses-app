@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup – Admin redesign (100 users / 100 events)</title>
+<style>
+:root{--bg:#141b2d;--bg2:#0b1020;--accent:#4f8cff;--accent2:#2dd4ff;--red:#ff6b8a;--ok:#3ddc97;--warn:#f5b84b;--text:#e6ecff;--muted:#8c9abb;--border:rgba(140,160,210,.14);--light:#1f2942;--dark:#080c18;--raised:8px 8px 18px var(--dark),-6px -6px 16px var(--light);--raised-sm:4px 4px 9px var(--dark),-3px -3px 8px var(--light);--inset:inset 3px 3px 8px var(--dark),inset -3px -3px 8px var(--light);--grad:linear-gradient(135deg,var(--accent),var(--accent2))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:15px/1.4 'Inter','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text);background:radial-gradient(1200px 600px at 10% -10%,#1c3a8a55,transparent 60%),linear-gradient(160deg,#18233f 0%,var(--bg) 40%,var(--bg2) 100%) fixed}
+h2,h3,h4{margin:0}
+button,input,select{font:inherit;color:var(--text);border:0;border-radius:12px;background:var(--bg);padding:.5rem .9rem;box-shadow:var(--raised-sm);outline:none}
+button{cursor:pointer;font-weight:500;transition:box-shadow .15s,transform .15s}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){box-shadow:var(--inset);transform:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{box-shadow:var(--inset)}
+input:focus,select:focus{box-shadow:var(--inset),0 0 0 2px var(--accent)}
+button.primary{background:var(--grad);color:#06142e;font-weight:600;box-shadow:0 4px 16px rgba(79,140,255,.4)}
+button.ghost{background:none;box-shadow:none;color:var(--muted);padding:.5rem .7rem}
+button.danger{color:var(--red)}
+button.icon{width:2.1rem;height:2.1rem;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+.muted{color:var(--muted);font-size:.85rem}
+.spacer{flex:1}
+.ctr{text-align:center}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* header (same as app shell) */
+.app-header{display:flex;align-items:center;gap:1.5rem;padding:1rem 2rem;border-bottom:1px solid var(--border)}
+.app-header h1{font-size:1.1rem;margin:0;color:var(--accent2);font-weight:650;white-space:nowrap}
+.header-actions{display:flex;align-items:center;gap:.6rem;margin-left:auto}
+.tabs{display:inline-flex;gap:.25rem;padding:.25rem;border-radius:999px;background:rgba(8,12,24,.6);box-shadow:var(--inset)}
+.tabs button{background:none;box-shadow:none;color:var(--muted);border-radius:999px;padding:.45rem 1.1rem;font-weight:600}
+.tabs button:hover{color:var(--text);transform:none}
+.tabs button[aria-current="page"]{background:#e8e8e8;color:#141b2d;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.avatar{display:inline-grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;color:#fff;font-size:.78rem;font-weight:700;letter-spacing:.03em;flex:none;box-shadow:var(--raised-sm)}
+.avatar.lg{width:3rem;height:3rem;font-size:.9rem}
+.avatar.sm{width:1.8rem;height:1.8rem;font-size:.65rem}
+
+main{max-width:1100px;margin:0 auto;padding:1.75rem 2rem 7rem;display:grid;gap:1.25rem}
+.page-head{display:flex;align-items:flex-end;gap:1rem}
+.page-head h2{font-size:1.6rem;letter-spacing:-.01em}
+.page-head p{margin:.25rem 0 0}
+.card{background:linear-gradient(145deg,#1a233b,#111829);border-radius:22px;padding:1.25rem 1.5rem;box-shadow:var(--raised);border:1px solid var(--border)}
+.card-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.9rem}
+.card-head h3{font-size:1.05rem;font-weight:650}
+.card-head input{width:220px}
+
+/* summary */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.stat{border-radius:18px;padding:.9rem 1.1rem;box-shadow:var(--inset);display:grid;gap:.1rem}
+.stat .label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.stat b{font-size:1.6rem;font-variant-numeric:tabular-nums;margin-top:.2rem}
+.stat.warn b{color:var(--warn)}
+
+/* tables */
+.table-wrap{overflow-x:auto;border-radius:16px;box-shadow:var(--inset);padding:.4rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:.7rem .75rem;text-align:left;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(255,255,255,.025)}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+td.act{white-space:nowrap}
+.who{display:flex;align-items:center;gap:.7rem}
+.who small{display:block;color:var(--muted);font-size:.78rem}
+.name{background:none;box-shadow:none;padding:0;font-weight:650;text-align:left}
+.name:hover{color:var(--accent2)}
+.badge{display:inline-flex;align-items:center;gap:.35rem;padding:.12rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;margin-left:.4rem;vertical-align:middle}
+.badge.admin{background:rgba(79,140,255,.16);color:var(--accent2)}
+.badge.warn{background:rgba(245,184,75,.12);color:var(--warn)}
+.chip{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .7rem;border-radius:999px;background:var(--bg);box-shadow:var(--raised-sm);font-size:.78rem}
+.all{color:var(--ok);font-size:.85rem;font-weight:600}
+.tags-cell{white-space:normal;min-width:300px}
+.tag-list{display:flex;flex-wrap:wrap;gap:.4rem}
+.tag{padding:.28rem .75rem;border-radius:999px;border:1px dashed var(--border);background:none;box-shadow:none;color:var(--muted);font-size:.8rem;font-weight:600}
+.tag::before{content:"+ ";opacity:.7}
+.tag[aria-pressed="true"]{background:rgba(79,140,255,.16);color:var(--accent2);border:1px solid rgba(79,140,255,.35)}
+.tag[aria-pressed="true"]::before{content:"✓ ";opacity:1}
+.tag:hover:not(:disabled){transform:none;color:var(--text)}
+.tag:active{box-shadow:none}
+.tag.dirty{outline:1px dashed var(--warn);outline-offset:3px}
+.tag.add{border:1px solid var(--border);color:var(--muted)}
+.tag.add::before{content:none}
+
+.sort{background:none;box-shadow:none;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;white-space:nowrap}
+.sort:hover{color:var(--text);transform:none}
+.sort .arrow{display:inline-block;width:.9rem;margin-left:.2rem;text-align:center}
+.people{display:inline-flex;align-items:center;gap:.3rem;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.people .stack{display:inline-flex;padding-left:.35rem}
+.people .avatar{width:1.5rem;height:1.5rem;font-size:.55rem;box-shadow:none;letter-spacing:0;margin-left:-.35rem;border:2px solid #141c30}
+.people .stack .avatar:first-child{margin-left:0}
+
+/* pager */
+.pager{display:flex;align-items:center;gap:.5rem;margin-top:.9rem;font-size:.85rem}
+.pager button{padding:.35rem .8rem}
+
+/* event access picker */
+.picker{position:fixed;z-index:60;width:340px;max-height:400px;display:flex;flex-direction:column;gap:.55rem;padding:.8rem;border-radius:18px;background:#1c2640;border:1px solid var(--border);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.picker-top{display:flex;align-items:center;gap:.5rem}
+.picker-top b{font-size:.9rem}
+.picker-top .icon{margin-left:auto}
+.picker input{width:100%}
+.picker-list{overflow:auto;display:grid;gap:.2rem;align-content:start;min-height:0}
+.opt{display:flex;align-items:center;gap:.6rem;text-align:left;background:none;box-shadow:none;padding:.45rem .6rem;border-radius:10px;font-weight:500;font-size:.88rem}
+.opt:hover:not(:disabled){background:rgba(255,255,255,.05);transform:none}
+.opt-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .muted{font-size:.75rem;white-space:nowrap}
+.mark{width:1.25rem;height:1.25rem;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;box-shadow:var(--inset);color:var(--muted);flex:none}
+.opt[aria-pressed="true"]{color:var(--accent2)}
+.opt[aria-pressed="true"] .mark{background:var(--grad);color:#06142e;box-shadow:none}
+
+/* save bar */
+.savebar{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:.8rem;padding:.6rem .6rem .6rem 1.2rem;border-radius:999px;background:#1c2640;border:1px solid var(--border);box-shadow:0 14px 40px rgba(0,0,0,.55);min-width:420px}
+.savebar .dot{width:.55rem;height:.55rem;border-radius:50%;background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.savebar b{font-variant-numeric:tabular-nums}
+
+/* user drawer */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(4,8,20,.6);backdrop-filter:blur(3px)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:50;width:380px;max-width:100%;padding:1.5rem;display:flex;flex-direction:column;gap:1.1rem;background:linear-gradient(145deg,#1c2640,#10172a);border-left:1px solid var(--border);box-shadow:-20px 0 50px rgba(0,0,0,.5);transform:translateX(100%);transition:transform .25s ease}
+.drawer.open{transform:none}
+.drawer-head{display:flex;align-items:center;gap:.8rem}
+.drawer-head div{display:grid;min-width:0}
+.drawer-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-head .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-head .icon{margin-left:auto;align-self:flex-start}
+.field{display:grid;gap:.35rem;font-size:.82rem;color:var(--muted);border-radius:14px}
+.field > span:first-child{display:flex;gap:.5rem;align-items:center}
+.field.dirty > span:first-child::after{content:"unsaved";font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:var(--warn);background:rgba(245,184,75,.12);padding:.05rem .45rem;border-radius:999px}
+.field input,.field select{color:var(--text);width:100%}
+.seg{display:flex;gap:.25rem;padding:.25rem;border-radius:14px;box-shadow:var(--inset)}
+.seg button{flex:1;background:none;box-shadow:none;color:var(--muted);border-radius:10px;padding:.45rem .6rem;font-weight:600}
+.seg button:hover{transform:none;color:var(--text)}
+.seg button[aria-pressed="true"]{background:#e8e8e8;color:#141b2d;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.note{border-radius:14px;padding:.8rem .9rem;box-shadow:var(--inset);color:var(--muted);font-size:.84rem;margin:0}
+.note b{color:var(--text)}
+.drawer-section{margin-top:auto;display:grid;gap:.6rem;padding-top:1rem;border-top:1px solid var(--border)}
+.drawer-section h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.drawer-section .row{display:flex;gap:.6rem;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>💸 Expenses &amp; reimbursements</h1>
+  <nav class="tabs" aria-label="Main">
+    <button>Dashboard</button>
+    <button aria-current="page">Administration</button>
+  </nav>
+  <div class="header-actions">
+    <button>Share</button>
+    <button class="primary">+ Add an expense</button>
+    <span class="avatar" style="background:var(--grad)">AM</span>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div>
+      <h2>Administration</h2>
+      <p class="muted">Who can see what, and which events exist.</p>
+    </div>
+    <span class="spacer"></span>
+    <button class="primary">+ Invite user</button>
+  </div>
+
+  <section class="stats" aria-label="Summary">
+    <div class="stat"><span class="label">Users</span><b id="st-users"></b><span class="muted" id="st-users-sub"></span></div>
+    <div class="stat"><span class="label">Events</span><b id="st-events"></b><span class="muted" id="st-events-sub"></span></div>
+    <div class="stat"><span class="label">Access grants</span><b id="st-grants"></b><span class="muted">plus administrators with full access</span></div>
+    <div class="stat warn"><span class="label">Needs attention</span><b id="st-attn"></b><span class="muted">users without a linked member</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h3>Users &amp; access</h3>
+      <span class="muted">Click a tag to revoke access. Add events with “+ Add event”. Click a name to edit.</span>
+      <span class="spacer"></span>
+      <input type="search" id="user-q" placeholder="Search users…" aria-label="Search users">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th aria-sort="ascending"><button class="sort" data-sort="user">User <span class="arrow">↑</span></button></th>
+            <th aria-sort="none"><button class="sort" data-sort="member">Linked member <span class="arrow">↕</span></button></th>
+            <th>Event access</th>
+          </tr>
+        </thead>
+        <tbody id="users-body"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span class="muted" id="u-range"></span>
+      <span class="spacer"></span>
+      <button class="ghost" id="u-prev">‹ Previous</button>
+      <button class="ghost" id="u-next">Next ›</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h3>Events</h3>
+      <span class="muted">Renaming or deleting an event applies on save.</span>
+      <span class="spacer"></span>
+      <input type="search" id="event-q" placeholder="Search events…" aria-label="Search events">
+      <button class="primary">+ New event</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Date</th>
+            <th class="num">Expenses</th>
+            <th class="num">Total</th>
+            <th>Access</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="events-body"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span class="muted" id="e-range"></span>
+      <span class="spacer"></span>
+      <button class="ghost" id="e-prev">‹ Previous</button>
+      <button class="ghost" id="e-next">Next ›</button>
+    </div>
+  </section>
+</main>
+
+<div class="picker" id="picker" role="dialog" aria-label="Event access" hidden>
+  <div class="picker-top">
+    <b id="picker-title"></b>
+    <button class="icon" id="picker-close" aria-label="Close">✕</button>
+  </div>
+  <input type="search" id="picker-q" placeholder="Search events…" aria-label="Search events">
+  <div class="picker-list" id="picker-list"></div>
+</div>
+
+<div class="savebar" id="savebar" role="region" aria-label="Unsaved changes" hidden>
+  <span class="dot" aria-hidden="true"></span>
+  <span><b id="count">0</b> <span id="count-label">unsaved changes</span></span>
+  <span class="spacer"></span>
+  <button class="ghost" id="discard">Discard</button>
+  <button class="primary" id="save">Save changes</button>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Edit user">
+  <div class="drawer-head">
+    <span class="avatar lg" id="dr-av"></span>
+    <div>
+      <b id="dr-title"></b>
+      <span class="muted" id="dr-email"></span>
+    </div>
+    <button class="icon" id="close" aria-label="Close">✕</button>
+  </div>
+
+  <label class="field">
+    <span>Display name</span>
+    <input type="text" id="dr-name" data-track>
+  </label>
+
+  <div class="field">
+    <span>Role</span>
+    <div class="seg" role="group" aria-label="Role">
+      <button type="button" data-role="member">Member</button>
+      <button type="button" data-role="admin">Administrator</button>
+    </div>
+    <input type="hidden" id="role" data-track>
+  </div>
+
+  <label class="field">
+    <span>Linked member</span>
+    <select id="dr-member" data-track></select>
+  </label>
+
+  <p class="note"><b>Access:</b> members see only the events they are tagged on in the table. Administrators see every event.</p>
+
+  <div class="drawer-section">
+    <h3>Danger zone</h3>
+    <div class="row">
+      <button>Reset password</button>
+      <button class="danger">Remove user</button>
+    </div>
+  </div>
+</aside>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const PAGE = 10;
+
+/* ---- sample data: 100 users, 100 events (deterministic) ---- */
+const FIRST = ['Alice','Bob','Charlie','Dana','Eve','Frank','Grace','Hugo','Ines','Jules','Kai','Lena','Milo','Nora','Omar','Pia','Quentin','Rosa','Sami','Tess'];
+const LAST = ['Martin','Durand','Moreau','Petit','Roux'];
+const TYPES = ['Holidays','Trip','Birthday','Dinner','Fête','Camping','Concert','Wedding','Ski weekend','Team lunch'];
+const PLACES = ['Lyon','Berlin','Lisbon','Paris','Ghent','Porto','Riga','Nantes','Bordeaux','Seville'];
+const PALETTES = ['#4f8cff,#2dd4ff','#f5b84b,#ff6b8a','#3ddc97,#2dd4ff','#b07cff,#ff6b8a','#2dd4ff,#4f8cff'];
+
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = rng(42);
+const fmtDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const money = (n) => '€' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const grad = (i) => `linear-gradient(135deg,${PALETTES[i % PALETTES.length]})`;
+const initials = (name) => name.split(' ').map((p) => p[0]).join('');
+
+const events = Array.from({ length: 100 }, (_, i) => {
+  const d = new Date(2023, 0, 1);
+  d.setDate(d.getDate() + Math.floor(rnd() * 1200));
+  const expenses = Math.floor(rnd() * 7);
+  return {
+    id: i,
+    name: `${TYPES[i % 10]} · ${PLACES[Math.floor(i / 10)]}`,
+    dateLabel: fmtDate(d),
+    expenses,
+    total: Math.round(expenses * (20 + rnd() * 230) * 100) / 100,
+  };
+});
+
+const users = Array.from({ length: 100 }, (_, i) => {
+  const first = FIRST[i % 20];
+  const last = LAST[Math.floor(i / 20)];
+  const admin = i === 0;
+  const saved = new Set();
+  if (!admin) {
+    const n = 2 + Math.floor(rnd() * 6);
+    while (saved.size < n) saved.add(Math.floor(rnd() * 100));
+  }
+  return {
+    id: i,
+    name: `${first} ${last}`,
+    email: `${first}.${last}@example.com`.toLowerCase(),
+    admin,
+    member: admin || i % 7 === 3 ? '' : first,
+    saved,
+    access: new Set(saved),
+  };
+});
+
+/* One pending change to show the save bar on load: Charlie gets event 42. */
+users[2].saved.delete(42);
+users[2].access.add(42);
+
+/* ---- rendering ---- */
+const rowHTML = (u) => {
+  const memberCell = u.member
+    ? `<span class="chip">${u.member}</span>`
+    : u.admin ? '<span class="muted">—</span>' : '<span class="badge warn" style="margin-left:0">⚠ Not linked</span>';
+  let access;
+  if (u.admin) {
+    access = '<span class="all">✓ All events</span>';
+  } else {
+    const ids = [...new Set([...u.access, ...u.saved])].sort((a, b) => a - b);
+    const chips = ids.map((e) => {
+      const on = u.access.has(e);
+      return `<button class="tag${on !== u.saved.has(e) ? ' dirty' : ''}" aria-pressed="${on}" data-user="${u.id}" data-event="${e}">${events[e].name}</button>`;
+    }).join('');
+    access = `<div class="tag-list">${chips}<button class="tag add" data-add="${u.id}">+ Add event</button></div>`;
+  }
+  return `<tr>
+    <td><div class="who"><span class="avatar sm" style="background:${grad(u.id)}">${initials(u.name)}</span>
+      <div><button class="name" data-open-user="${u.id}">${u.name}</button>${u.admin ? '<span class="badge admin">Admin</span>' : ''}<small>${u.email}</small></div></div></td>
+    <td>${memberCell}</td>
+    <td class="tags-cell">${access}</td>
+  </tr>`;
+};
+
+const eventRow = (ev) => {
+  const withAccess = users.filter((u) => u.admin || u.access.has(ev.id)).sort((a, b) => a.name.localeCompare(b.name));
+  const people = withAccess.length;
+  const shown = withAccess.slice(0, 5).map((u) => `<span class="avatar" title="${u.name}" style="background:${grad(u.id)}">${initials(u.name)}</span>`).join('');
+  return `<tr>
+    <td><b>${ev.name}</b></td>
+    <td class="muted">${ev.dateLabel}</td>
+    <td class="num">${ev.expenses}</td>
+    <td class="num">${money(ev.total)}</td>
+    <td><span class="people" title="${people} ${people === 1 ? 'person' : 'people'}"><span class="stack">${shown}</span>+${people}</span></td>
+    <td class="act"><button class="icon" aria-label="Rename ${ev.name}">✏️</button> <button class="icon" aria-label="Delete ${ev.name}">🗑️</button></td>
+  </tr>`;
+};
+
+let userPage = 0, eventPage = 0, sortKey = 'user', sortDir = 'asc';
+const pager = (p, total, page) => {
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const start = page * PAGE, end = Math.min(total, start + PAGE);
+  $(`#${p}-range`).textContent = total ? `Showing ${start + 1}–${end} of ${total}` : 'No results';
+  $(`#${p}-prev`).disabled = page === 0;
+  $(`#${p}-next`).disabled = page >= pages - 1;
+};
+
+function renderUsers() {
+  const q = $('#user-q').value.trim().toLowerCase();
+  const dir = sortDir === 'asc' ? 1 : -1;
+  const memberRank = (u) => (u.member ? 1 : u.admin ? 2 : 0);
+  const list = users
+    .filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.includes(q))
+    .sort((a, b) => dir * (sortKey === 'member'
+      ? memberRank(a) - memberRank(b) || (a.member || '').localeCompare(b.member || '') || a.name.localeCompare(b.name)
+      : a.name.localeCompare(b.name)));
+  userPage = Math.min(userPage, Math.max(0, Math.ceil(list.length / PAGE) - 1));
+  $('#users-body').innerHTML = list.slice(userPage * PAGE, userPage * PAGE + PAGE).map(rowHTML).join('');
+  $$('.sort').forEach((b) => {
+    const on = b.dataset.sort === sortKey;
+    const arrow = b.querySelector('.arrow');
+    arrow.textContent = on ? (sortDir === 'asc' ? '↑' : '↓') : '↕';
+    arrow.style.opacity = on ? 1 : 0.4;
+    b.closest('th').setAttribute('aria-sort', on ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+  });
+  pager('u', list.length, userPage);
+}
+
+function renderEvents() {
+  const q = $('#event-q').value.trim().toLowerCase();
+  const list = events.filter((ev) => !q || ev.name.toLowerCase().includes(q));
+  eventPage = Math.min(eventPage, Math.max(0, Math.ceil(list.length / PAGE) - 1));
+  $('#events-body').innerHTML = list.slice(eventPage * PAGE, eventPage * PAGE + PAGE).map(eventRow).join('');
+  pager('e', list.length, eventPage);
+}
+
+function renderStats() {
+  const expenses = events.reduce((n, e) => n + e.expenses, 0);
+  const amount = events.reduce((n, e) => n + e.total, 0);
+  const grants = users.filter((u) => !u.admin).reduce((n, u) => n + u.saved.size, 0);
+  const unlinked = users.filter((u) => !u.admin && !u.member).length;
+  const admins = users.filter((u) => u.admin).length;
+  $('#st-users').textContent = users.length;
+  $('#st-users-sub').textContent = `${admins} administrator${admins > 1 ? 's' : ''}`;
+  $('#st-events').textContent = events.length;
+  $('#st-events-sub').textContent = `${expenses} expenses · ${money(amount)}`;
+  $('#st-grants').textContent = grants;
+  $('#st-attn').textContent = unlinked;
+}
+
+function pendingCount() {
+  let n = 0;
+  for (const u of users) {
+    if (u.admin) continue;
+    for (const e of new Set([...u.access, ...u.saved])) if (u.access.has(e) !== u.saved.has(e)) n++;
+  }
+  return n + $$('[data-track]').filter((el) => el.value !== el.dataset.init).length;
+}
+
+function markDrawer() {
+  $$('[data-track]').forEach((el) => el.closest('.field')?.classList.toggle('dirty', el.value !== el.dataset.init));
+}
+
+function renderSavebar() {
+  const n = pendingCount();
+  $('#count').textContent = n;
+  $('#count-label').textContent = n === 1 ? 'unsaved change' : 'unsaved changes';
+  $('#savebar').hidden = n === 0;
+}
+
+function renderPicker() {
+  const u = pickerUser;
+  if (!u) return;
+  const q = $('#picker-q').value.trim().toLowerCase();
+  const list = events.filter((ev) => !q || ev.name.toLowerCase().includes(q));
+  $('#picker-title').textContent = `Event access · ${u.name}`;
+  $('#picker-list').innerHTML = list.map((ev) => {
+    const on = u.access.has(ev.id);
+    return `<button class="opt" aria-pressed="${on}" data-opt="${ev.id}"><span class="opt-name">${ev.name}</span><span class="muted">${ev.dateLabel}</span><span class="mark">${on ? '✓' : '+'}</span></button>`;
+  }).join('') || '<p class="muted">No event matches.</p>';
+}
+
+function render() {
+  renderUsers();
+  renderEvents();
+  renderStats();
+  renderSavebar();
+  if (!$('#picker').hidden) renderPicker();
+}
+
+/* ---- access picker ---- */
+let pickerUser = null;
+function openPicker(btn, uid) {
+  pickerUser = users[uid];
+  const r = btn.getBoundingClientRect();
+  const picker = $('#picker');
+  picker.hidden = false;
+  picker.style.left = Math.max(8, Math.min(r.left, innerWidth - 356)) + 'px';
+  picker.style.top = (r.bottom + 380 > innerHeight ? Math.max(8, r.top - 408) : r.bottom + 8) + 'px';
+  $('#picker-q').value = '';
+  renderPicker();
+  $('#picker-q').focus();
+}
+function closePicker() {
+  $('#picker').hidden = true;
+  pickerUser = null;
+}
+const toggleAccess = (u, e) => { if (u.access.has(e)) u.access.delete(e); else u.access.add(e); };
+
+/* ---- drawer ---- */
+let drawerUser = null;
+function syncSeg() {
+  const role = $('#role').value;
+  $$('[data-role]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+}
+function openDrawer(uid) {
+  const u = users[uid];
+  drawerUser = u;
+  const av = $('#dr-av');
+  av.style.background = grad(u.id);
+  av.textContent = initials(u.name);
+  $('#dr-title').textContent = u.name;
+  $('#dr-email').textContent = u.email;
+  $('#dr-name').value = u.name;
+  $('#dr-name').dataset.init = u.name;
+  $('#role').value = u.admin ? 'admin' : 'member';
+  $('#role').dataset.init = $('#role').value;
+  syncSeg();
+  const sel = $('#dr-member');
+  sel.innerHTML = '<option value="">No linked member</option>' + FIRST.map((f) => `<option${f === u.member ? ' selected' : ''}>${f}</option>`).join('');
+  sel.dataset.init = u.member;
+  markDrawer();
+  renderSavebar();
+  $('#drawer').classList.add('open');
+  $('#scrim').hidden = false;
+}
+function closeDrawer() {
+  $('#drawer').classList.remove('open');
+  $('#scrim').hidden = true;
+}
+
+/* ---- events ---- */
+$('#users-body').addEventListener('click', (e) => {
+  const tag = e.target.closest('.tag[data-event]');
+  if (tag) { toggleAccess(users[+tag.dataset.user], +tag.dataset.event); render(); return; }
+  const add = e.target.closest('[data-add]');
+  if (add) { openPicker(add, +add.dataset.add); return; }
+  const name = e.target.closest('[data-open-user]');
+  if (name) openDrawer(+name.dataset.openUser);
+});
+$('#picker-list').addEventListener('click', (e) => {
+  const opt = e.target.closest('[data-opt]');
+  if (!opt || !pickerUser) return;
+  toggleAccess(pickerUser, +opt.dataset.opt);
+  render();
+});
+$('#picker-q').addEventListener('input', renderPicker);
+$('#picker-close').addEventListener('click', closePicker);
+document.addEventListener('click', (e) => {
+  if (!$('#picker').hidden && e.target.isConnected && !$('#picker').contains(e.target) && !e.target.closest('[data-add]')) closePicker();
+});
+
+$$('.sort').forEach((b) => b.addEventListener('click', () => {
+  const key = b.dataset.sort;
+  if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortKey = key; sortDir = 'asc'; }
+  userPage = 0;
+  render();
+}));
+$('#user-q').addEventListener('input', () => { userPage = 0; render(); });
+$('#event-q').addEventListener('input', () => { eventPage = 0; render(); });
+$('#u-prev').addEventListener('click', () => { userPage--; render(); });
+$('#u-next').addEventListener('click', () => { userPage++; render(); });
+$('#e-prev').addEventListener('click', () => { eventPage--; render(); });
+$('#e-next').addEventListener('click', () => { eventPage++; render(); });
+
+$$('[data-role]').forEach((b) => b.addEventListener('click', () => { $('#role').value = b.dataset.role; syncSeg(); markDrawer(); renderSavebar(); }));
+document.addEventListener('input', () => { markDrawer(); renderSavebar(); });
+document.addEventListener('change', () => { markDrawer(); renderSavebar(); });
+
+$('#discard').addEventListener('click', () => {
+  users.forEach((u) => { u.access = new Set(u.saved); });
+  $$('[data-track]').forEach((el) => { el.value = el.dataset.init; });
+  syncSeg();
+  markDrawer();
+  render();
+});
+$('#save').addEventListener('click', () => {
+  users.forEach((u) => { u.saved = new Set(u.access); });
+  $$('[data-track]').forEach((el) => { el.dataset.init = el.value; });
+  markDrawer();
+  render();
+});
+
+$('#close').addEventListener('click', closeDrawer);
+$('#scrim').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  closeDrawer();
+  closePicker();
+});
+
+$$('[data-track]').forEach((el) => { el.dataset.init = el.value; });
+render();
+</script>
+</body>
+</html>

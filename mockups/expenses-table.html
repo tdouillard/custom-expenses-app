@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Mockups – tableau des dépenses</title>
+<style>
+:root{--bg:#141b2d;--bg2:#0b1020;--accent:#4f8cff;--accent2:#2dd4ff;--red:#ff6b8a;--ok:#3ddc97;--warn:#f5b84b;--text:#e6ecff;--muted:#8c9abb;--border:rgba(140,160,210,.14);--light:#1f2942;--dark:#080c18;--raised:8px 8px 18px var(--dark),-6px -6px 16px var(--light);--inset:inset 3px 3px 8px var(--dark),inset -3px -3px 8px var(--light)}
+*{box-sizing:border-box}
+body{margin:0;padding:2rem;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--text);font:15px system-ui,sans-serif;display:grid;gap:3rem;max-width:1100px;margin-inline:auto}
+h1{margin:0}h2{margin:0 0 .25rem}.note{color:var(--muted);margin:0 0 1rem;font-size:.88rem}
+.card{background:var(--bg);border-radius:22px;box-shadow:var(--raised);padding:1.25rem}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;white-space:nowrap}
+.chip{display:inline-flex;gap:.3rem;padding:.15rem .6rem;border-radius:999px;box-shadow:var(--inset);font-size:.78rem;white-space:nowrap}
+.av{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:.72rem;font-weight:700;flex:none}
+.av.o{background:linear-gradient(135deg,#f5b84b,#ff6b8a)}.av.g{background:linear-gradient(135deg,#3ddc97,#2dd4ff)}
+.pill{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .65rem;border-radius:999px;font-size:.75rem;font-weight:600;background:rgba(255,255,255,.05)}
+.pill i{width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--red)}.na{color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:.5rem .6rem;font-weight:600}
+td{padding:.7rem .6rem;vertical-align:middle}
+tbody tr+tr td{border-top:1px solid var(--border)}
+tfoot td{border-top:2px solid var(--border);font-weight:700}
+.act{opacity:0;transition:.15s}tr:hover .act{opacity:1}
+tr:hover td{background:rgba(255,255,255,.025)}
+.sub{font-size:.8rem;color:var(--muted)}
+.for{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border:1px dashed var(--muted);border-radius:8px;font-size:.78rem;white-space:nowrap}
+.payer{display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap}
+/* A */
+.a td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.a tr.due td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.a tr.part td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.flow{display:flex;align-items:center;gap:.5rem}.flow .arrow{color:var(--muted)}
+/* B */
+.group{background:rgba(79,140,255,.08);font-weight:700}
+.group td{padding:.55rem .6rem;border-top:0!important}
+.bar{display:flex;height:.5rem;border-radius:99px;overflow:hidden;min-width:140px;box-shadow:var(--inset)}
+.bar b:nth-child(1){background:var(--accent)}.bar b:nth-child(2){background:var(--accent2)}.bar b:nth-child(3){background:var(--ok)}
+/* C */
+.cards{display:grid;gap:.8rem}
+.ex{display:grid;grid-template-columns:auto 1fr auto;gap:.9rem;align-items:center;padding:.9rem 1rem;border-radius:16px;box-shadow:var(--inset)}
+.ex .amt{font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.ex .meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;align-items:center}
+.ico{width:2.4rem;height:2.4rem;border-radius:12px;display:grid;place-items:center;background:var(--bg);box-shadow:var(--raised);font-size:1.1rem}
+</style>
+<h1>Tableau des dépenses : 3 pistes</h1><p class="note">Légende : <span class="payer"><span class="av">AL</span>avatar plein</span> = membre qui a payé · <span class="for">🎁 Mamie</span> = bénéficiaire (pas membre de l’app, pastille en pointillés) · <span class="chip">Alice 80 €</span> = membres qui se partagent le coût.</p>
+
+<section>
+<h2>A · Tableau compact (6 colonnes)</h2>
+<p class="note">Libellé + événement + commentaire fusionnés ; « Payé par → Pour » avec avatars ; un seul statut à deux pastilles ; bordure colorée selon le paiement ; actions au survol.</p>
+<div class="card"><table class="a">
+<thead><tr><th></th><th>Libellé</th><th>Payé par</th><th>Pour</th><th style="text-align:right">Prix</th><th>Répartition</th><th>Statut</th><th></th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox"></td><td><b>Location voiture</b><div class="sub">Trip · Franche-comté, 3 jours</div></td>
+ <td><span class="payer"><span class="av">AL</span>Alice</span></td><td><span class="for">🎁 Mamie</span></td><td class="num">240,00 €</td>
+ <td><span class="chip">Alice <b>80 €</b></span> <span class="chip">Bob <b>80 €</b></span> <span class="chip">+1</span></td>
+ <td><span class="pill ok"><i></i>Payé</span> <span class="pill na"><i></i>—</span></td><td class="act">✏️ 🗑️</td></tr>
+<tr class="due"><td><input type="checkbox"></td><td><b>Courses</b><div class="sub">Trip</div></td>
+ <td><span class="payer"><span class="av o">BO</span>Bob</span></td><td><span class="muted">—</span></td><td class="num">86,40 €</td>
+ <td><span class="chip">Bob <b>43,20 €</b></span> <span class="chip">Chloé <b>43,20 €</b></span></td>
+ <td><span class="pill bad"><i></i>À payer</span> <span class="pill warn"><i></i>Commandé</span></td><td class="act">✏️ 🗑️</td></tr>
+<tr class="part"><td><input type="checkbox"></td><td><b>Billets concert</b><div class="sub">Fête · places 1er rang</div></td>
+ <td><span class="payer"><span class="av g">CH</span>Chloé</span></td><td><span class="for">🎁 Julien</span></td><td class="num">120,00 €</td>
+ <td><span class="chip">Chloé <b>60 €</b></span> <span class="chip">Alice <b>60 €</b></span></td>
+ <td><span class="pill warn"><i></i>Partiel</span> <span class="pill ok"><i></i>Reçu</span></td><td class="act">✏️ 🗑️</td></tr>
+</tbody>
+<tfoot><tr><td colspan="4">Total</td><td class="num">446,40 €</td><td colspan="3"></td></tr></tfoot></table></div>
+</section>
+
+<section>
+<h2>B · Groupé par événement + barre de répartition</h2>
+<p class="note">En-têtes d'événement avec sous-total ; la répartition devient une barre proportionnelle (montants au survol) ; moins de texte par ligne.</p>
+<div class="card"><table>
+<thead><tr><th></th><th>Libellé</th><th>Payé par</th><th>Pour</th><th>Répartition</th><th style="text-align:right">Prix</th><th>Statut</th></tr></thead>
+<tbody>
+<tr class="group"><td colspan="5">🏕️ Trip <span class="muted" style="font-weight:400">· 1 mai 2024 · 2 dépenses</span></td><td class="num">326,40 €</td><td></td></tr>
+<tr><td><input type="checkbox"></td><td>Location voiture</td><td><span class="av" title="Alice">AL</span></td><td><span class="for">🎁 Mamie</span></td>
+ <td><div class="bar" title="Alice 80 € · Bob 80 € · Chloé 80 €"><b style="flex:1"></b><b style="flex:1"></b><b style="flex:1"></b></div></td><td class="num">240,00 €</td><td><span class="pill ok"><i></i>Payé</span></td></tr>
+<tr><td><input type="checkbox"></td><td>Courses</td><td><span class="av o" title="Bob">BO</span></td><td><span class="muted">—</span></td>
+ <td><div class="bar" title="Bob 43,20 € · Chloé 43,20 €"><b style="flex:1"></b><b style="flex:1"></b></div></td><td class="num">86,40 €</td><td><span class="pill bad"><i></i>À payer</span></td></tr>
+<tr class="group"><td colspan="5">🎉 Fête <span class="muted" style="font-weight:400">· 14 juin 2024 · 1 dépense</span></td><td class="num">120,00 €</td><td></td></tr>
+<tr><td><input type="checkbox"></td><td>Billets concert</td><td><span class="av g" title="Chloé">CH</span></td><td><span class="for">🎁 Julien</span></td>
+ <td><div class="bar" title="Chloé 60 € · Alice 60 €"><b style="flex:3"></b><b style="flex:2"></b></div></td><td class="num">120,00 €</td><td><span class="pill warn"><i></i>Partiel</span></td></tr>
+</tbody>
+<tfoot><tr><td colspan="5">Total</td><td class="num">446,40 €</td><td></td></tr></tfoot></table></div>
+</section>
+
+<section>
+<h2>C · Liste de cartes (idéal mobile)</h2>
+<p class="note">Plus de tableau : chaque dépense est une carte avec icône, libellé, montant en grand et méta en pastilles. Les filtres passent dans une barre au-dessus.</p>
+<div class="card">
+<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem"><span class="chip">Événement ▾</span><span class="chip">Payé par ▾</span><span class="chip">Paiement ▾</span><span class="chip">Commande ▾</span></div>
+<div class="cards">
+ <div class="ex"><div class="ico">🚗</div><div><b>Location voiture</b> <span class="muted">· Trip</span>
+  <div class="meta"><span class="av" style="width:1.4rem;height:1.4rem;font-size:.6rem">AL</span><span class="sub">Alice a payé</span><span class="for">🎁 Mamie</span><span class="sub">·</span><span class="chip">Alice 80 €</span><span class="chip">Bob 80 €</span><span class="chip">Chloé 80 €</span></div>
+  <div class="meta"><span class="pill ok"><i></i>Payé</span><span class="sub">Franche-comté, 3 jours</span></div></div><div><div class="amt">240,00 €</div><div class="sub" style="text-align:right">✏️ 🗑️</div></div></div>
+ <div class="ex"><div class="ico">🛒</div><div><b>Courses</b> <span class="muted">· Trip</span>
+  <div class="meta"><span class="av o" style="width:1.4rem;height:1.4rem;font-size:.6rem">BO</span><span class="sub">Bob a payé</span><span class="sub">·</span><span class="chip">Bob 43,20 €</span><span class="chip">Chloé 43,20 €</span></div>
+  <div class="meta"><span class="pill bad"><i></i>À payer</span><span class="pill warn"><i></i>Commandé</span></div></div><div><div class="amt">86,40 €</div><div class="sub" style="text-align:right">✏️ 🗑️</div></div></div>
+ <div class="ex"><div class="ico">🎟️</div><div><b>Billets concert</b> <span class="muted">· Fête</span>
+  <div class="meta"><span class="av g" style="width:1.4rem;height:1.4rem;font-size:.6rem">CH</span><span class="sub">Chloé a payé</span><span class="for">🎁 Julien</span><span class="sub">·</span><span class="chip">Chloé 60 €</span><span class="chip">Alice 60 €</span></div>
+  <div class="meta"><span class="pill warn"><i></i>Partiel</span><span class="pill ok"><i></i>Reçu</span></div></div><div><div class="amt">120,00 €</div><div class="sub" style="text-align:right">✏️ 🗑️</div></div></div>
+</div>
+<p style="text-align:right;font-weight:800;margin:1rem 0 0">Total : 446,40 €</p></div>
+</section>

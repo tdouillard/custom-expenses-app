@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Mockup – A + B</title>
+<style>
+:root{--bg:#141b2d;--bg2:#0b1020;--accent:#4f8cff;--accent2:#2dd4ff;--red:#ff6b8a;--ok:#3ddc97;--warn:#f5b84b;--text:#e6ecff;--muted:#8c9abb;--border:rgba(140,160,210,.14);--light:#1f2942;--dark:#080c18;--raised:8px 8px 18px var(--dark),-6px -6px 16px var(--light);--inset:inset 3px 3px 8px var(--dark),inset -3px -3px 8px var(--light)}
+*{box-sizing:border-box}
+body{margin:0;padding:2rem;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--text);font:15px system-ui,sans-serif;max-width:1150px;margin-inline:auto}
+h1{margin:0 0 1rem}.card{background:var(--bg);border-radius:22px;box-shadow:var(--raised);padding:1.25rem;overflow-x:auto}
+.muted{color:var(--muted)}.sub{font-size:.8rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:.5rem .6rem;font-weight:600;white-space:nowrap}
+th .arr{opacity:.5;font-size:.7rem}th.act-on{color:var(--accent2)}th.act-on .arr{opacity:1}
+td{padding:.7rem .6rem;vertical-align:middle}
+tr.row td{border-top:1px solid var(--border)}
+tr.row:hover td{background:rgba(255,255,255,.025)}
+tr.group td{background:rgba(79,140,255,.08);padding:.55rem .6rem}
+.gt{float:right;font-weight:700;font-variant-numeric:tabular-nums}
+.paid td:first-child{box-shadow:inset 3px 0 0 var(--ok)}.due td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.payer{display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap}
+.av{display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;color:#fff;font-size:.68rem;font-weight:700}
+.for{display:inline-flex;padding:.12rem .55rem;border:1px dashed var(--muted);border-radius:8px;font-size:.78rem;white-space:nowrap}
+.chip{display:inline-flex;gap:.3rem;padding:.15rem .6rem;border-radius:999px;box-shadow:var(--inset);font-size:.78rem;white-space:nowrap;margin:.1rem 0}
+.split{display:flex;flex-direction:column;align-items:flex-start}
+.pill{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .7rem;border-radius:999px;font-size:.78rem;font-weight:600;background:rgba(255,255,255,.05)}
+.pill i{width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--red)}.na{color:var(--muted)}
+.act{opacity:0;white-space:nowrap}tr.row:hover .act{opacity:1}
+tfoot td{border-top:2px solid var(--border);font-weight:700;padding:.8rem .6rem}
+.note{color:var(--muted);font-size:.85rem;margin:1rem 0 0}
+</style>
+<h1>Mix A + B : compact, groupé par événement</h1>
+<div class="card"><table>
+<thead><tr><th>Libellé <span class="arr">↕</span></th><th>Événement <span class="arr">↕</span></th><th>Payé par ▾ <span class="arr">↕</span></th><th>Pour ▾ <span class="arr">↕</span></th><th style="text-align:right">Prix <span class="arr">↕</span></th><th>Répartition <span class="arr">↕</span></th><th>Paiement ▾ <span class="arr">↕</span></th><th>Commande ▾ <span class="arr">↕</span></th><th></th></tr></thead>
+<tbody>
+<tr class="group"><td colspan="9"><b>🗓️ Trip</b> &nbsp;<span class="muted">1 mai 2024 · 2 dépense(s)</span><span class="gt">326,40 €</span></td></tr>
+<tr class="row paid"><td><b>Location voiture</b><div class="sub">Franche-comté, 3 jours</div></td><td></td>
+ <td><span class="payer"><span class="av" style="background:linear-gradient(135deg,#4f8cff,#2dd4ff)">AL</span>Alice</span></td><td><span class="for">🎁 Mamie</span></td>
+ <td class="num">240,00 €</td><td><div class="split"><span class="chip">Alice <b>80,00 €</b></span><span class="chip">Bob <b>80,00 €</b></span><span class="chip">Chloé <b>80,00 €</b></span></div></td>
+ <td><span class="pill ok"><i></i>Payé</span></td><td><span class="pill na"><i></i>Non nécessaire</span></td><td class="act">✏️ 🗑️</td></tr>
+<tr class="row due"><td><b>Courses</b></td><td></td>
+ <td><span class="payer"><span class="av" style="background:linear-gradient(135deg,#f5b84b,#ff6b8a)">BO</span>Bob</span></td><td><span class="muted">—</span></td>
+ <td class="num">86,40 €</td><td><div class="split"><span class="chip">Bob <b>43,20 €</b></span><span class="chip">Chloé <b>43,20 €</b></span></div></td>
+ <td><span class="pill bad"><i></i>À payer</span></td><td><span class="pill warn"><i></i>En attente</span></td><td class="act">✏️ 🗑️</td></tr>
+<tr class="group"><td colspan="9"><b>🗓️ Fête</b> &nbsp;<span class="muted">14 juin 2024 · 1 dépense(s)</span><span class="gt">120,00 €</span></td></tr>
+<tr class="row due"><td><b>Billets concert</b><div class="sub">Places 1er rang</div></td><td></td>
+ <td><span class="payer"><span class="av" style="background:linear-gradient(135deg,#3ddc97,#2dd4ff)">CH</span>Chloé</span></td><td><span class="for">🎁 Julien</span></td>
+ <td class="num">120,00 €</td><td><div class="split"><span class="chip">Chloé <b>60,00 €</b></span><span class="chip">Alice <b>60,00 €</b></span></div></td>
+ <td><span class="pill bad"><i></i>À payer</span></td><td><span class="pill ok"><i></i>Envoyé</span></td><td class="act">✏️ 🗑️</td></tr>
+</tbody>
+<tfoot><tr><td colspan="4">Total</td><td class="num">446,40 €</td><td colspan="4"></td></tr></tfoot></table></div>
+<p class="note">Bordure gauche verte = payé, rouge = à payer · actions visibles au survol · la colonne Événement n'affiche son contenu que lorsque la liste est triée sur une autre colonne (liste à plat).</p>
