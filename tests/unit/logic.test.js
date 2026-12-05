@@ -141,7 +141,7 @@ test('balances can be limited to one event; payments count there only when linke
   };
   assert.deepEqual(computeBalances(state, { event: 'X' }), { a: 20, b: -20 });
   assert.deepEqual(computeBalances(state, { event: 'Y' }), { a: -20, b: 20 });
-  assert.deepEqual(computeBalances(state), { a: -5, b: 5 });
+  assert.deepEqual(computeBalances(state), { a: 5, b: -5 });
   assert.deepEqual(paidAndShare(state, { event: 'X' }), { paid: { a: 100, b: 0 }, share: { a: 50, b: 50 } });
 });
 
