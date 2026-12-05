@@ -19,6 +19,6 @@
     "@playwright/test": "^1.64.1",
     "alpinejs": "^3.17.5",
     "pg": "^8.23.1",
-    "shared-style-lib": "github:tdouillard/shared-style-lib#semver:^0.3.1"
+    "shared-style-lib": "github:tdouillard/shared-style-lib#semver:^0.4.0"
   }
 }

@@ -21,7 +21,7 @@ test('a select inside the expense dialog opens a rounded list above the dialog, 
   await expect(page.locator('#expense-dlg')).toBeVisible();
 
   const payer = page.locator('#expense-dlg select[name=paidBy]');
-  const button = payer.locator('xpath=ancestor::span[contains(@class,"pb-dropdown")][1]').locator('.pb-dropdown__btn');
+  const button = payer.locator('xpath=following-sibling::button[contains(@class,"pb-dropdown")][1]');
   await button.click();
   const list = page.locator('.pb-dropdown__list');
   await expect(list).toBeVisible();
@@ -55,17 +55,17 @@ test('options Alpine renders later still appear, and a model change from code up
   await login(page);
   await page.click('#add-expense');
   const event = page.locator('#expense-dlg select[name=event]');
-  const wrap = event.locator('xpath=ancestor::span[contains(@class,"pb-dropdown")][1]');
-  await expect(wrap.locator('.pb-dropdown__btn')).toBeVisible();
+  const button = event.locator('xpath=following-sibling::button[contains(@class,"pb-dropdown")][1]');
+  await expect(button).toBeVisible();
   await event.selectOption('Trip');
-  await expect(wrap.locator('.pb-dropdown__label')).toHaveText('Trip');
+  await expect(button.locator('.pb-dropdown__label')).toHaveText('Trip');
 });
 
 test('the language select on the sign-in page is a dropdown and changes the language', async ({ page }) => {
   await fakeSupabase(page);
   await page.goto('/');
   const select = page.locator('select[name=language]').first();
-  const button = select.locator('xpath=ancestor::span[contains(@class,"pb-dropdown")][1]').locator('.pb-dropdown__btn');
+  const button = select.locator('xpath=following-sibling::button[contains(@class,"pb-dropdown")][1]');
   await button.click();
   await page.locator('.pb-dropdown__list').getByRole('option', { name: /Deutsch/ }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
