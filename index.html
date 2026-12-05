@@ -7,7 +7,9 @@
   <link rel="stylesheet" href="vendor/pebble/index.css">
   <link rel="stylesheet" href="styles/main.css">
   <script src="config.js"></script>
-  <<body class="pb-page" x-data="appShell">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body class="pb-page" x-data="appShell">
   <p class="splash" x-show="!$store.auth.ready" x-text="$t('app.loading')"></p>
 
   <div x-cloak x-show="$store.auth.ready && !$store.auth.user && page === 'login'" data-include="src/components/login/login.html"></div>
@@ -44,8 +46,6 @@
     <div data-include="src/components/manage-dialog/manage-dialog.html" x-data="manageDialog" @open-manage.window="open($event.detail)"></div>
 
     <div class="pb-toast is-show" role="status" aria-live="polite" x-cloak x-show="$store.nav.message" x-text="$store.nav.message"></div>
-  </div>
-open-manage.window="open($event.detail)"></div>
   </div>
 </body>
 </html>
