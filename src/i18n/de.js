@@ -555,7 +555,7 @@ export default {
   'access.kindAuth': 'Auth-API',
   'access.txtCreated': 'Legen Sie den TXT-Eintrag {name} mit dem Wert {value} an und markieren Sie die Domain dann als verifiziert.',
   'access.syncNote': 'Führen Sie nach der Verifizierung einer Domain die auth-config-Synchronisierung im Plattform-Repository aus, damit Supabase ihre Links akzeptiert.',
-  'manage.subtitle': '{count} Anlässe · {attention} brauchen Aufmerksamkeit',
+  'manage.subtitle': '{count} Anlass/Anlässe · {attention} zu prüfen',
   'manage.search': 'Nach Anlass oder Person suchen',
   'manage.show': 'Anzeigen',
   'manage.filterAll': 'Alle',

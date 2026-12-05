@@ -123,7 +123,7 @@ test('manage events: groups, filter, edit type and recipients, delete with confi
   page.on('dialog', (d) => d.accept());
   await login(page);
   await page.click('#edit-events');
-  await expect(page.locator('#manage-sub')).toContainText('2 events · 1 need attention');
+  await expect(page.locator('#manage-sub')).toContainText('2 event(s) · 1 to review');
   await expect(page.locator('[data-group=upcoming] [data-event=Noel]')).toContainText('1 gifts to order');
   await expect(page.locator('[data-group=past] [data-event="Old trip"]')).toContainText('Settled');
 

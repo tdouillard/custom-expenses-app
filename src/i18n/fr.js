@@ -555,7 +555,7 @@ export default {
   'access.kindAuth': 'API d’authentification',
   'access.txtCreated': 'Créez l’enregistrement TXT {name} avec la valeur {value}, puis marquez le domaine comme vérifié.',
   'access.syncNote': 'Après la vérification d’un domaine, lancez la synchronisation auth-config dans le dépôt de la plateforme pour que Supabase accepte ses liens.',
-  'manage.subtitle': '{count} événements · {attention} à traiter',
+  'manage.subtitle': '{count} événement(s) · {attention} à traiter',
   'manage.search': 'Rechercher un événement ou une personne',
   'manage.show': 'Afficher',
   'manage.filterAll': 'Tous',

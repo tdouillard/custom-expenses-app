@@ -557,7 +557,7 @@ export default {
   'access.kindAuth': 'Auth API',
   'access.txtCreated': 'Create the TXT record {name} with the value {value}, then mark the domain as verified.',
   'access.syncNote': 'After verifying a domain, run the auth-config sync in the platform repository so Supabase accepts its links.',
-  'manage.subtitle': '{count} events · {attention} need attention',
+  'manage.subtitle': '{count} event(s) · {attention} to review',
   'manage.search': 'Search by event or person',
   'manage.show': 'Show',
   'manage.filterAll': 'All',
