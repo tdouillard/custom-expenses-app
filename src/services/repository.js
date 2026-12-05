@@ -1,5 +1,5 @@
 import { normalizeState } from '../core/state.js';
-import { newId } from '../core/expenses.js';
+import { newId, visibleTo } from '../core/expenses.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -16,20 +16,24 @@ export class StateRepository {
     const [members, events, expenses, settlements] = await Promise.all([
       this.client.rest('/members?select=name,user_id&order=created_at,name'),
       this.client.rest('/events?select=*&order=created_at,name'),
-      this.client.rest('/expenses?select=id,event_id,data&order=updated_at,id'),
+      this.client.rest('/expenses?select=id,event_id,data,created_by&order=updated_at,id'),
       this.client.rest('/settlements?select=id,data&order=created_at,id'),
     ]);
     const names = new Map(events.map((e) => [e.id, e.name]));
-    const state = normalizeState({
+    const userId = this.client.user?.id || '';
+    const memberUsers = Object.fromEntries(members.filter((m) => m.user_id).map((m) => [m.name, m.user_id]));
+    const me = Object.keys(memberUsers).find((name) => memberUsers[name] === userId) || '';
+    const state = visibleTo(normalizeState({
       members: members.map((m) => m.name),
-      memberUsers: Object.fromEntries(members.filter((m) => m.user_id).map((m) => [m.name, m.user_id])),
+      memberUsers,
       events,
-      expenses: expenses.filter((x) => names.has(x.event_id)).map((x) => ({ ...x.data, id: x.id, event: names.get(x.event_id) })),
+      expenses: expenses.filter((x) => names.has(x.event_id)).map((x) => ({ ...x.data, id: x.id, event: names.get(x.event_id), createdBy: x.created_by })),
       settlements: settlements.map((x) => ({ ...x.data, id: x.id })),
-    });
+    }), me, userId);
     this.base = clone(state);
     return state;
   }
+
 
   /* Users a member can be linked to: names for everyone, emails only for administrators (see user_directory in schema.sql). */
   users() {
@@ -72,7 +76,7 @@ export class StateRepository {
     return {
       members: state.members.map((name) => ({ name, user_id: state.memberUsers?.[name] || null })),
       events: state.events.map((e) => ({ id: e.id, name: e.name, date: e.date || '', type: e.type || 'regular', recipients: e.recipients || [] })),
-      expenses: state.expenses.filter((x) => ids.has(x.event)).map(({ id, event, ...data }) => ({ id, event_id: ids.get(event), data })),
+      expenses: state.expenses.filter((x) => ids.has(x.event)).map(({ id, event, createdBy, ...data }) => ({ id, event_id: ids.get(event), data })),
       settlements: state.settlements.map(({ id, ...data }) => ({ id, data })),
     };
   }

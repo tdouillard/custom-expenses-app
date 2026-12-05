@@ -115,7 +115,7 @@ test('manage events: groups, filter, edit type and recipients, delete with confi
       { name: 'Old trip', date: day(-30), type: 'regular', recipients: ['Alice'] },
     ],
     expenses: [
-      { id: 'g1', label: 'Scarf', event: 'Noel', recipient: 'Alice', paidBy: 'Bob', amount: 40, due: true, delivery: 'todo', split: { Alice: 20, Bob: 20 }, comment: '' },
+      { id: 'g1', label: 'Scarf', event: 'Noel', recipient: 'Nela', paidBy: 'Bob', amount: 40, due: true, delivery: 'todo', split: { Alice: 20, Bob: 20 }, comment: '' },
       { id: 'x1', label: 'Hotel', event: 'Old trip', paidBy: 'Alice', amount: 10, due: false, order: 'na', split: { Alice: 10 }, comment: '' },
     ],
     settlements: [],

@@ -18,14 +18,15 @@ export const GIFT_FILTERS = Object.keys(FILTERS);
 
 /* Everything the Gifts board shows for one event: summary figures, one entry per recipient
    (recipient list first, then people only found on gifts) and the gifts nobody is assigned to.
-   `filter` ('all' | 'unpaid' | 'undelivered') hides non-matching gifts and recipients without a match. */
-export function giftBoard(state, event, filter = 'all') {
+   `filter` ('all' | 'unpaid' | 'undelivered') hides non-matching gifts and recipients without a match.
+   `me` (the signed-in member) gets no card: nobody sees their own gifts. */
+export function giftBoard(state, event, filter = 'all', me = '') {
   const ev = state.events.find((e) => e.name === event);
-  const listed = ev?.recipients || [];
+  const listed = (ev?.recipients || []).filter((r) => r !== me);
   const gifts = giftsOf(state, event);
   const match = FILTERS[filter] || FILTERS.all;
   const sum = (list) => round(list.reduce((t, g) => t + g.amount, 0));
-  const extra = [...new Set(gifts.map((g) => g.recipient).filter((r) => r && !listed.includes(r)))];
+  const extra = [...new Set(gifts.map((g) => g.recipient).filter((r) => r && r !== me && !listed.includes(r)))];
 
   const people = [...listed, ...extra].map((name) => {
     const all = gifts.filter((g) => g.recipient === name);

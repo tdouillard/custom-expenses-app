@@ -3,15 +3,17 @@
    `access` is the `app_access` claim of the signed-in user's token (default: member of expenses, or admin with `admin`).
    `platform: true` also makes the user an administrator of the platform (app_access.platform), and `db.access` holds the
    fake platform access data served by the access_* RPCs (apps, groups, users, domains); `db.rpc` logs those calls.
-   `db.requests` logs every PostgREST call with the schema headers it was sent with. */
+   `db.requests` logs every PostgREST call with the schema headers it was sent with.
+   `user` is the signed-in user ({ id, email }). `shared` (another fake's `db.tables`) lets a second page sign in as another user
+   on the same database. Like the row policies, expenses and payments are served only as they are visible to the user's member
+   (see visibleRow). `db.state` shows everything the database holds. */
 const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 /* Unsigned token: the app only reads its payload (the database enforces access). */
 export const fakeToken = (payload) => `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}.fake`;
 
-export async function fakeSupabase(page, { admin = false, platform = false, access = { expenses: admin ? 'admin' : 'member', ...(platform ? { platform: 'admin' } : {}) } } = {}) {
-  const t = { members: [], events: [], expenses: [], settlements: [], event_access: [] };
+export async function fakeSupabase(page, { admin = false, platform = false, access = { expenses: admin ? 'admin' : 'member', ...(platform ? { platform: 'admin' } : {}) }, user = { id: 'u1', email: 'me@example.com' }, shared = null } = {}) {
+  const t = shared || { members: [], events: [], expenses: [], settlements: [], event_access: [] };
   const db = { saves: 0, requests: [] };
-  const user = { id: 'u1', email: 'me@example.com' };
   const session = {
     access_token: fakeToken({ sub: user.id, email: user.email, role: 'authenticated', app_access: access }),
     refresh_token: 'ref',
@@ -71,6 +73,12 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
   };
 
   Object.defineProperty(db, 'tables', { value: t });
+  const visibleRow = (table, r) => {
+    const me = t.members.find((m) => m.user_id === user.id)?.name;
+    if (!me) return false;
+    if (table === 'settlements') return [r.data.from, r.data.to].includes(me);
+    return r.data.recipient !== me && (r.data.paidBy === me || (r.data.split?.[me] || 0) > 0 || r.created_by === user.id);
+  };
   Object.defineProperty(db, 'state', {
     get() {
       const names = new Map(t.events.map((e) => [e.id, e.name]));
@@ -83,7 +91,8 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
     },
     set(state) {
       const ids = new Map();
-      t.members = (state.members || []).map((name) => ({ name }));
+      const linked = state.memberUsers ?? { [(state.members || [])[0]]: user.id };
+      t.members = (state.members || []).map((name) => ({ name, user_id: linked[name] ?? null }));
       t.events = (state.events || []).map((e) => {
         const ev = typeof e === 'string' ? { name: e, date: '', recipients: [] } : { date: '', recipients: [], ...e };
         ids.set(ev.name, `ev${++seq}`);
@@ -135,6 +144,7 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
     }
     if (req.method() === 'GET') {
       if (table === 'profiles') return json(200, [{ id: user.id, email: user.email, name: '' }]);
+      if (table === 'expenses' || table === 'settlements') return json(200, (t[table] || []).filter((r) => visibleRow(table, r)));
       return json(200, t[table] || []);
     }
     if (table === 'user_directory') return json(200, [{ id: user.id, name: '', email: user.email }]);
@@ -143,7 +153,8 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
       const key = table === 'members' ? 'name' : 'id';
       for (const row of [req.postDataJSON()].flat()) {
         const i = t[table].findIndex((r) => r[key] === row[key]);
-        if (i >= 0) t[table][i] = row; else t[table].push(row);
+        if (i >= 0) t[table][i] = { ...t[table][i], ...row };
+        else t[table].push(table === 'expenses' ? { ...row, created_by: user.id } : row);
       }
     } else if (req.method() === 'DELETE') {
       const [column, filter] = [...url.searchParams.entries()][0];

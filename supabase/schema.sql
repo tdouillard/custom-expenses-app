@@ -68,6 +68,8 @@ create table if not exists expenses.expenses (
   updated_at timestamptz not null default now()
 );
 create index if not exists expenses_event_idx on expenses.expenses (event_id);
+-- Who wrote the row: its creator still sees it when they take no part in it (see expenses.sees_expense).
+alter table expenses.expenses add column if not exists created_by uuid references auth.users (id) on delete set null default auth.uid();
 
 create table if not exists expenses.settlements (
   id text primary key,
@@ -128,6 +130,29 @@ begin
   return new;
 end $$;
 
+-- The member linked to the signed-in user (null when the user is not linked to a member).
+create or replace function expenses.my_member() returns text
+language sql stable security definer set search_path = '' as $$
+  select m.name from expenses.members m where m.user_id = (select auth.uid()) limit 1
+$$;
+
+-- An expense is visible when its recipient is not the signed-in member (a gift is never shown to the person it is for),
+-- and the member paid for it, takes part in its split (an amount above 0), or created it.
+create or replace function expenses.sees_expense(data jsonb, creator uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select expenses.my_member() is not null
+    and (data->>'recipient') is distinct from expenses.my_member()
+    and (data->>'paidBy' = expenses.my_member()
+      or coalesce((data->'split'->>expenses.my_member())::numeric, 0) > 0
+      or creator = (select auth.uid()))
+$$;
+
+-- A payment is visible to the two members it goes between.
+create or replace function expenses.sees_settlement(data jsonb) returns boolean
+language sql stable set search_path = '' as $$
+  select expenses.my_member() is not null and expenses.my_member() in (data->>'from', data->>'to')
+$$;
+
 -- Users a member can be linked to: id and name for everyone, email for administrators only.
 -- Only users whose resolved access includes `expenses` are listed. ciam.resolve_access is revoked from every API role,
 -- so this function must keep running as its owner (postgres, the role that applies this file), which keeps EXECUTE.
@@ -157,8 +182,14 @@ alter table expenses.settlements enable row level security;
 
 create policy "members: all" on expenses.members for all to authenticated
   using (public.has_app('expenses')) with check (public.has_app('expenses'));
-create policy "settlements: all" on expenses.settlements for all to authenticated
-  using (public.has_app('expenses')) with check (public.has_app('expenses'));
+create policy "settlements: select" on expenses.settlements for select to authenticated
+  using (public.has_app('expenses') and expenses.sees_settlement(data));
+create policy "settlements: insert" on expenses.settlements for insert to authenticated
+  with check (public.has_app('expenses'));
+create policy "settlements: update" on expenses.settlements for update to authenticated
+  using (public.has_app('expenses') and expenses.sees_settlement(data)) with check (public.has_app('expenses'));
+create policy "settlements: delete" on expenses.settlements for delete to authenticated
+  using (public.has_app('expenses') and expenses.sees_settlement(data));
 
 create policy "events: select" on expenses.events for select to authenticated
   using (public.has_app('expenses') and expenses.has_event_access(id));
@@ -177,9 +208,18 @@ create policy "access: admin insert" on expenses.event_access for insert to auth
 create policy "access: admin delete" on expenses.event_access for delete to authenticated
   using (public.has_app('expenses') and expenses.is_admin());
 
-create policy "expenses: all" on expenses.expenses for all to authenticated
-  using (public.has_app('expenses') and expenses.has_event_access(event_id))
+-- Reading is narrower than writing: a row is read only when expenses.sees_expense says so (gifts for the signed-in member
+-- stay hidden, and balances only count what the member takes part in). Inserts are not checked against that rule, so
+-- a user can still record a gift for themselves; it just disappears from their view.
+create policy "expenses: select" on expenses.expenses for select to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(event_id) and expenses.sees_expense(data, created_by));
+create policy "expenses: insert" on expenses.expenses for insert to authenticated
   with check (public.has_app('expenses') and expenses.has_event_access(event_id));
+create policy "expenses: update" on expenses.expenses for update to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(event_id) and expenses.sees_expense(data, created_by))
+  with check (public.has_app('expenses') and expenses.has_event_access(event_id));
+create policy "expenses: delete" on expenses.expenses for delete to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(event_id) and expenses.sees_expense(data, created_by));
 
 -- 8. Grants. Anonymous callers get nothing from this schema.
 revoke all on schema expenses from public, anon;
@@ -190,6 +230,8 @@ grant select, insert, update, delete on expenses.members, expenses.events, expen
 
 revoke all on function expenses.is_admin(), expenses.has_event_access(text), expenses.user_directory() from public, anon;
 grant execute on function expenses.is_admin(), expenses.has_event_access(text), expenses.user_directory() to authenticated;
+revoke all on function expenses.my_member(), expenses.sees_expense(jsonb, uuid), expenses.sees_settlement(jsonb) from public, anon;
+grant execute on function expenses.my_member(), expenses.sees_expense(jsonb, uuid), expenses.sees_settlement(jsonb) to authenticated;
 
 -- Keep-alive: free Supabase projects pause after 7 days without activity.
 -- .github/workflows/keepalive.yml calls this every 2 days with the publishable key. It only updates one row.

@@ -75,7 +75,7 @@ export function createDataStore(repository) {
         delivered: gifts.filter(isDelivered).length,
       };
     },
-    giftBoard(name, filter = 'all') { return giftBoard(this.state, name, filter); },
+    giftBoard(name, filter = 'all', me = '') { return giftBoard(this.state, name, filter, me); },
 
     async load() {
       this.loading = true;

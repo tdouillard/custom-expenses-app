@@ -89,6 +89,8 @@
             </div>
           </div>
 
+          <p class="split-note amt-neg" x-show="hiddenFromMe" x-text="$t('expense.hiddenFromMe')"></p>
+
           <details class="more" :open="more" @toggle="more = $el.open">
             <summary><svg class="pb-icon" x-icon="chevdown"></svg><span x-text="$t('expense.moreOptions')"></span></summary>
             <div class="more__body">

@@ -26,7 +26,7 @@ export const eventPage = () => ({
   get payments() { return this.data.paymentsOf(this.nav.event); },
   get standing() { return this.data.standing(this.nav.event, this.nav.projected); },
   get unpaid() { return this.expenses.filter((e) => e.due); },
-  get board() { return this.data.giftBoard(this.nav.event, this.nav.giftFilter); },
+  get board() { return this.data.giftBoard(this.nav.event, this.nav.giftFilter, this.me); },
   get giftFilters() {
     const s = this.board.stats;
     return [

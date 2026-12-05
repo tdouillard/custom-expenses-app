@@ -22,6 +22,15 @@ export const expenseDialog = () => ({
   get splitTotal() { return this.form ? splitTotal(this.form) : 0; },
   get amount() { return round(parseFloat(this.form?.amount) || 0); },
   get splitMatches() { return this.splitTotal === this.amount; },
+  /* True when saving would take the expense out of the signed-in user's view: it is for them, or they are left out of it
+     while nobody else (payer or creator) keeps it visible to them. Mirrors expenses.sees_expense in schema.sql. */
+  get hiddenFromMe() {
+    if (!this.me || !this.form) return false;
+    if (this.form.recipient === this.me) return true;
+    const userId = this.$store.auth.user?.id;
+    const creator = this.form.id ? this.state.expenses.find((e) => e.id === this.form.id)?.createdBy : userId;
+    return this.form.paidBy !== this.me && !this.form.split[this.me]?.on && creator !== userId;
+  },
   get gift() { return this.form && this.form.event !== NEW_EVENT && this.$store.data.isGiftEvent(this.form.event); },
   get people() { return this.form ? Object.keys(this.form.split).filter((m) => this.form.split[m].on) : []; },
   get title() {

@@ -76,12 +76,12 @@ test('signOut clears the session', async () => {
 test('repository loads shared rows and saves only what changed', async () => {
   const calls = [];
   const tables = {
-    '/members': [{ name: 'Ana' }],
+    '/members': [{ name: 'Ana', user_id: 'u1' }],
     '/events': [{ id: 'ev1', name: 'Trip', date: '', recipients: [] }],
-    '/expenses': [{ id: 'x1', event_id: 'ev1', data: { label: 'Taxi', amount: 10 } }],
+    '/expenses': [{ id: 'x1', event_id: 'ev1', data: { label: 'Taxi', amount: 10, paidBy: 'Ana', split: { Ana: 10 } }, created_by: null }],
     '/settlements': [],
   };
-  const api = { rest: async (path, opts) => { calls.push({ path, opts }); return opts ? null : tables[path.split('?')[0]]; } };
+  const api = { user: { id: 'u1' }, rest: async (path, opts) => { calls.push({ path, opts }); return opts ? null : tables[path.split('?')[0]]; } };
   const repo = new StateRepository(api);
   const state = await repo.load();
   assert.equal(state.expenses[0].event, 'Trip');

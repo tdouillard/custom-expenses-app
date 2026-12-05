@@ -89,4 +89,16 @@ export const sumAmounts = (list) => Math.round(list.reduce((s, e) => s + e.amoun
 
 export const participants = (e, members) => members.filter((m) => (e.split?.[m] || 0) > 0);
 
+/* What `me` (the member linked to the signed-in user, '' when none) may see, mirroring the row policies in supabase/schema.sql:
+   never a gift for `me`, expenses `me` paid for or shares, payments to or from `me`, and expenses `userId` created. */
+export function visibleTo(state, me = '', userId = '') {
+  if (!me) return { ...state, expenses: [], settlements: [] };
+  const takesPart = (e) => e.paidBy === me || (e.split?.[me] || 0) > 0 || (!!userId && e.createdBy === userId);
+  return {
+    ...state,
+    expenses: state.expenses.filter((e) => e.recipient !== me && takesPart(e)),
+    settlements: state.settlements.filter((s) => s.from === me || s.to === me),
+  };
+}
+
 export const newId = () => `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
