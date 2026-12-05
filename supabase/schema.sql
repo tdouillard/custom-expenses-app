@@ -2,7 +2,7 @@
 -- supabase/ciam.sql, then shared.sql) must be applied first. Sign-in and app access come from the token claim `app_access`
 -- (public.has_app / public.app_role, defined there).
 -- Safe to run several times. Tables that still live in `public` are moved into `expenses` once, keeping their rows,
--- indexes, constraints, policies and triggers. Rollback: supabase/rollback-expenses-schema.sql.
+-- indexes, constraints, policies and triggers.
 
 -- 0. Guard: fail early with a clear message when the platform schema is missing.
 do $$
@@ -207,3 +207,16 @@ language sql volatile security definer set search_path = '' as $$
 $$;
 revoke all on function public.keepalive() from public;
 grant execute on function public.keepalive() to anon, authenticated;
+
+-- 10. Cleanup of leftovers (safe to run repeatedly).
+-- The old single-table store is gone; the app now uses the tables of schema expenses.
+drop table if exists public.app_state cascade;
+drop function if exists public.touch_app_state() cascade;
+
+-- Keep the three latest in-database snapshots (the platform backup workflow holds the long-term copies).
+do $$
+begin
+  if to_regclass('backups.snapshots') is not null then
+    delete from backups.snapshots where id not in (select id from backups.snapshots order by created_at desc limit 3);
+  end if;
+end $$;

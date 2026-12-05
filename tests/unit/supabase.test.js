@@ -62,7 +62,7 @@ test('rest refreshes once on 401', async () => {
     return n++ === 0 ? json(401, { message: 'jwt expired' }) : json(200, [{ ok: 1 }]);
   });
   c.session = { access_token: 't1', refresh_token: 'r1', expires_at: Math.floor(Date.now() / 1000) + 3600, user: {} };
-  assert.deepEqual(await c.rest('/app_state'), [{ ok: 1 }]);
+  assert.deepEqual(await c.rest('/events'), [{ ok: 1 }]);
   assert.equal(c.session.access_token, 't2');
 });
 

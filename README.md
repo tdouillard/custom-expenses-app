@@ -30,7 +30,7 @@ Site: https://tdouillard.github.io/custom-expenses-app/ (branch `dev`, folder `/
 - `src/services/`: Supabase client (fetch) and state repository.
 - `src/stores/`: Alpine stores (auth, data, admin, i18n).
 - `supabase/schema.sql`: the app tables (`members`, `events`, `event_access`, `expenses`, `settlements`) in schema `expenses`, with RLS. `profiles` stays in `public` (shared by every app). Needs the platform identity schema (`ciam.sql`, see [Setup](#setup)).
-- `supabase/seed-expenses-access.sql`, `supabase/rollback-expenses-schema.sql`: one-off cut-over and rollback scripts (see [Upgrading](#upgrading-an-existing-database)). `supabase/backup.sql`: in-database snapshots.
+- `supabase/backup.sql`: in-database snapshots.
 - No HTML in the JS; no build step.
 
 ## Languages
@@ -73,18 +73,9 @@ The app reads and writes its tables in schema `expenses` (`Accept-Profile` / `Co
 
 ## Upgrading an existing database
 
-### Move to schema `expenses` (PLAN.md phase 5)
+### Schema `expenses`
 
-The tables move from `public` to `expenses` in the same project: rows, indexes, policies and triggers move with them, so nothing is copied. Do the steps in this order; the new front-end and the schema move must go out together, because Pages serves `dev` directly.
-
-1. Platform: `ciam.sql` and `shared.sql` (and `admin.sql`) applied, in that order, right before step 4 (`shared.sql` replaces the old profile policies and `delete_my_account()`), token hook enabled, `expenses` in *Exposed schemas* (see [Setup](#setup)).
-2. Backup: run `db.yml` by hand with action `backup-only` (or `npm run db:backup -- pre-schema-move` locally). The merge in step 4 also takes a snapshot before it applies anything.
-3. In the Supabase SQL editor, run `supabase/seed-expenses-access.sql`. It puts every current user in the `family` group and gives every current administrator (`profiles.is_admin`) an `admin` rule for `expenses` **and** for `platform` (so they can open the Access section). It is idempotent. Check the group in `ciam` before going on.
-4. Merge to `dev`. `db.yml` applies `schema.sql` (the tables move, and the schema's guard refuses to run if step 1 is missing), and Pages publishes the new front-end within a minute or two.
-5. Smoke test: events, quick add, gifts, balances and suggested payments, recording and editing a payment, activity filters, sharing, administration (access per event, names), CSV import, languages, avatar. A user without `expenses` in their token should see *No access to Expenses*.
-6. Someone who was signed in during the change may still hold a token without `app_access` until it refreshes (within an hour, or sooner after signing out and back in). If they see *No access to Expenses* and should not, ask them to sign out and back in.
-
-**Rollback:** revert the merge on `dev` (the previous front-end comes back), then run `supabase/rollback-expenses-schema.sql` in the SQL editor. It moves the tables back to `public`, restores the previous functions and policies, and sets `profiles.is_admin` for every current administrator. It only promotes: check `profiles.is_admin` afterwards. It is safe to run again. The previous front-end does not check `app_access`, so after the rollback everyone with an account can read what their event access allows, as before the move.
+The tables moved from `public` to schema `expenses` on 2026-12-05 (rows, indexes, policies and triggers moved with them). `supabase/schema.sql` still contains the idempotent move, so it is safe on any database state. It also drops the leftover `public.app_state` and keeps the three latest in-database snapshots.
 
 ### Event types
 
@@ -102,9 +93,8 @@ To turn an event into a gift exchange: **Manage events** → edit the event → 
 - Each event (and its expenses) is only visible to users who were granted access; administrators (`app_access.expenses = 'admin'`) see everything. The author of an event automatically has access to it.
 - Members and reimbursements are shared by all users who have access to the app.
 - The **Administration** tab (visible to administrators) manages access per event, and lets you create / rename / delete events.
-- Its **Access** section is visible only to platform administrators (`app_access.platform = 'admin'`). It calls the `access_*` RPCs of the platform (each refuses anyone else) to: set an app's default access and role; create / rename / delete groups and add or remove members; set group and per-user rules (allow or deny, role, optional expiry); list domains, add one (it shows the TXT record to create), and mark it verified by hand. After verifying a domain, run the `auth-config` sync in the platform repo. The first platform administrators come from `seed-expenses-access.sql`; later ones are set from this section (user rule `platform` = allow, role admin).
+- Its **Access** section is visible only to platform administrators (`app_access.platform = 'admin'`). It calls the `access_*` RPCs of the platform (each refuses anyone else) to: set an app's default access and role; create / rename / delete groups and add or remove members; set group and per-user rules (allow or deny, role, optional expiry); list domains, add one (it shows the TXT record to create), and mark it verified by hand. After verifying a domain, add `https://<domain>/**` to the redirect URLs by hand (Supabase dashboard → Authentication → URL Configuration). Platform administrators are set from this section (user rule `platform` = allow, role admin).
 - New accounts have no access to this app until they are granted it: add them to the `family` group (granted `expenses`) in the Access section, or with SQL: `insert into ciam.group_members (group_id, user_id) select g.id, u.id from ciam.groups g, auth.users u where g.name = 'family' and u.email = '<email>' on conflict do nothing;`
-- `profiles.is_admin` is kept for rollback only. Nothing reads it any more.
 
 ## Authentication
 
@@ -116,4 +106,3 @@ In Supabase → Authentication → URL Configuration, add the GitHub Pages site 
 
 - `npm test`: unit tests (`node --test`).
 - `npm run test:e2e`: Playwright (simulated Supabase). First time: `npx playwright install chromium`.
-- `npm run test:db`: the migration and row-security test on a real Postgres (15 or later). It is skipped unless `TEST_DATABASE_URL` is set. It drops and recreates the `public`, `expenses`, `ciam`, `auth`, `storage` and `backups` schemas, so use a throwaway **local** database only, for example `TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres npm run test:db`. The stubs in `tests/db/` stand in for Supabase's auth and storage.
