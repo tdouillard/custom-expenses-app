@@ -1,6 +1,7 @@
 import * as format from './core/format.js';
 import { t } from './core/i18n.js';
 import { loadIncludes, loadScript } from './core/include.js';
+import { initDropdowns } from '../vendor/pebble/dropdown.js';
 import { SupabaseClient } from './services/supabase.js';
 import { StateRepository } from './services/repository.js';
 import { AdminRepository } from './services/admin.js';
@@ -35,6 +36,9 @@ const { supabaseUrl, supabaseKey, oauthClientId = '', hubUrl } = window.APP_CONF
 const client = new SupabaseClient({ url: supabaseUrl, key: supabaseKey, oauthClientId });
 
 await loadIncludes();
+
+/* Rounded dropdowns (Pebble) over every <select>, including the ones Alpine renders later. */
+initDropdowns({ selector: 'select' });
 
 document.addEventListener('alpine:init', () => {
   const { Alpine } = window;

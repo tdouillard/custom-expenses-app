@@ -21,7 +21,8 @@ async function withSso(page) {
 async function startHubSignIn(page) {
   await page.route(`${SUPABASE}/auth/v1/oauth/authorize**`, (route) => route.fulfill({ status: 204, body: '' }));
   const request = page.waitForRequest((r) => r.url().startsWith(`${SUPABASE}/auth/v1/oauth/authorize`));
-  await page.click('#sso-sign-in');
+  /* The 204 answer means no navigation ever commits: do not make the click wait for one. */
+  await page.click('#sso-sign-in', { noWaitAfter: true });
   return new URL((await request).url());
 }
 
