@@ -63,7 +63,7 @@ Access rule, evaluated when a token is issued: a user rule (allow or deny, optio
 2. Apply the platform schema to the same Supabase project (`npm run db:setup` in the platform repo: `ciam.sql`, `shared.sql`, `admin.sql`), and enable its access token hook (Authentication → Hooks → *Customize Access Token*). This repo's `db:setup` refuses to run without it.
 3. In the Supabase API settings, add `expenses` to *Exposed schemas*. Without it the API cannot reach the tables.
 4. `npm install`
-5. `npm run config`: generates `config.js` (URL + publishable key only, committed).
+5. `npm run config`: generates `config.js` (public values only, committed: URL, publishable key, optional OAuth client id and Hub URL, see [Sign in with your account](#sign-in-with-your-account-hub)).
 6. `npm run db:setup`: applies `supabase/schema.sql`.
 7. `npm start`, then open http://localhost:3003.
 
@@ -101,6 +101,27 @@ To turn an event into a gift exchange: **Manage events** → edit the event → 
 The app only offers sign-in: accounts are created directly in Supabase (Authentication → Users → Add user). To prevent any sign-up through the API, also disable *Allow new users to sign up* in Supabase → Authentication → Sign In / Providers → Email.
 
 In Supabase → Authentication → URL Configuration, add the GitHub Pages site URL as *Site URL* / *Redirect URL*.
+
+### Sign in with your account (Hub)
+
+When `.env` has `EXPENSES_OAUTH_CLIENT_ID` (the public OAuth client id of this app, registered on the platform), the sign-in page shows **Sign in with your account** as its main button. It goes to the Hub (`HUB_URL`, default `https://hub.tdouillard.fr/`), which signs the user in and approves the request; the user comes back to `auth/callback.html` and lands on the app, signed in. The email and password form stays behind **Use password here**, and password reset stays with that form. Without the client id, the password form is the only sign-in, as before. `npm run config` writes the id into `config.js`; it is public and may be committed.
+
+Redirect URIs to register for the client (one client per environment):
+
+- `https://expenses.tdouillard.fr/auth/callback.html`
+- `http://localhost:3003/auth/callback.html` (`npm start`)
+
+How it works (`src/auth/`):
+
+- PKCE with method S256: a 64-byte random verifier and a `state` are kept in `sessionStorage` under `expenses.oauth` until the callback reads them; the callback removes them at once.
+- A `state` that does not match (or a callback opened without a sign-in) is refused before anything is sent. The code is then exchanged at `/auth/v1/oauth/token` together with the verifier.
+- The session is stored under `expenses.session` like a password session, with `via: "oauth"`. Such sessions refresh at `/auth/v1/oauth/token` with the client id; password sessions keep refreshing at GoTrue's `/auth/v1/token`.
+- The access rule is unchanged: the token's `app_access` decides. If the Hub refuses the request (`access_denied`), the callback page shows *No access to Expenses* and stores no session.
+- Return paths are same-site only (`/…`), never an absolute URL.
+
+The menu's **← Hub** entry and the Hub link on the account page (next to *Delete my account*) use `HUB_URL`. The account deletion itself stays in this app.
+
+The password form stays as a fallback while the Hub sign-in is new; removing it is a separate, later change.
 
 ## Tests
 
