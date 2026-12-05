@@ -1,9 +1,9 @@
 import { t } from '../core/i18n.js';
 
-/* Admin state: whether the user is an admin, and the users / events / access lists. The page shown lives in the nav store. */
+/* Admin lists: users / events / access. Whether the signed-in user is an administrator comes from the access token
+   (auth store, `isAdmin`); the page shown lives in the nav store. */
 export function createAdminStore(repository) {
   return {
-    isAdmin: false,
     users: [],
     events: [],
     access: [],
@@ -14,17 +14,13 @@ export function createAdminStore(repository) {
     eventsOf(userId) { return this.events.filter((e) => this.hasAccess(e.id, userId)); },
     usersOf(eventId) { return this.users.filter((u) => this.hasAccess(eventId, u.id)); },
 
-    async init() {
-      try {
-        this.isAdmin = !!(await repository.profile())?.is_admin;
-      } catch {
-        this.isAdmin = false;
-      }
-      if (this.isAdmin) await this.refresh();
+    /* Loads the lists only for administrators. */
+    async init(isAdmin) {
+      if (isAdmin) await this.refresh();
     },
 
     reset() {
-      Object.assign(this, { isAdmin: false, users: [], events: [], access: [], error: '' });
+      Object.assign(this, { users: [], events: [], access: [], error: '' });
     },
 
     async refresh() {

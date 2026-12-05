@@ -13,7 +13,7 @@
         <span class="avatar" style="background:var(--grad)" x-text="$store.auth.initials"></span>
         <div>
           <b x-text="$store.auth.displayName"></b>
-          <span class="muted" x-text="$store.admin.isAdmin ? $t('role.admin') : $t('role.member')"></span>
+          <span class="muted" x-text="$store.auth.isAdmin ? $t('role.admin') : $t('role.member')"></span>
         </div>
       </div>
       <button type="button" :aria-current="section === 'profile' ? 'true' : null" @click="goTo('profile')" x-text="$t('account.navProfile')"></button>

@@ -4,11 +4,14 @@ import { loadIncludes, loadScript } from './core/include.js';
 import { SupabaseClient } from './services/supabase.js';
 import { StateRepository } from './services/repository.js';
 import { AdminRepository } from './services/admin.js';
+import { AccessRepository, createAccessStore } from './services/access.js';
 import { createAdminStore } from './stores/admin.js';
 import { createI18nStore } from './stores/i18n.js';
 import { accountPage } from './components/account/account.js';
 import { adminPage } from './components/admin/admin.js';
+import { accessAdmin } from './components/admin/access.js';
 import { forgotPasswordPage } from './components/forgot-password/forgot-password.js';
+import { noAccessPage } from './components/no-access/no-access.js';
 import { createAuthStore } from './stores/auth.js';
 import { createDataStore } from './stores/data.js';
 import { createNavStore } from './stores/nav.js';
@@ -41,6 +44,7 @@ document.addEventListener('alpine:init', () => {
   Alpine.store('data', createDataStore(new StateRepository(client)));
   Alpine.store('auth', createAuthStore(client));
   Alpine.store('admin', createAdminStore(new AdminRepository(client)));
+  Alpine.store('access', createAccessStore(new AccessRepository(client)));
   Alpine.store('nav', createNavStore((name) => Alpine.store('data').isGiftEvent(name)));
   /* <svg class="pb-icon" x-icon="plus"> draws a Pebble outline icon; the expression may be dynamic. */
   Alpine.directive('icon', (el, { expression }, { effect, evaluateLater }) => {
@@ -51,7 +55,7 @@ document.addEventListener('alpine:init', () => {
   });
   /* Shared helpers for expense / payment rows ($row.tags(e), $row.initials(name)…). */
   Alpine.magic('row', () => rowHelpers);
-  Object.entries({ accountPage, forgotPasswordPage, adminPage, appShell, activityPage, balancesPage, eventPage, eventsPage, expenseDialog, importDialog, manageDialog, shareDialog, settleDialog })
+  Object.entries({ accountPage, forgotPasswordPage, noAccessPage, adminPage, accessAdmin, appShell, activityPage, balancesPage, eventPage, eventsPage, expenseDialog, importDialog, manageDialog, shareDialog, settleDialog })
     .forEach(([name, factory]) => Alpine.data(name, factory));
 });
 

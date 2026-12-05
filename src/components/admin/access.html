@@ -1,0 +1,179 @@
+<div class="access">
+  <div class="admin-card-head">
+    <h2 x-text="$t('access.title')"></h2>
+    <span class="hint" x-text="$t('access.subtitle')"></span>
+  </div>
+  <p class="banner" role="alert" id="access-error" x-cloak x-show="error" x-text="error"></p>
+
+  <h3 x-text="$t('access.apps')"></h3>
+  <div class="table-wrap">
+    <table id="access-apps">
+      <thead><tr>
+        <th x-text="$t('access.col.app')"></th>
+        <th x-text="$t('access.col.defaultAccess')"></th>
+        <th x-text="$t('access.col.defaultRole')"></th>
+      </tr></thead>
+      <tbody>
+        <template x-for="a in apps" :key="a.id">
+          <tr :data-app="a.id">
+            <td><b x-text="a.name"></b> <small class="muted" x-text="a.id"></small></td>
+            <td>
+              <select class="app-access" :aria-label="$t('access.col.defaultAccess') + ' ' + a.name" :value="a.default_access"
+                      @change="setDefault(a.id, $event.target.value, a.default_role)">
+                <option value="allow" :selected="a.default_access === 'allow'" x-text="$t('access.allow')"></option>
+                <option value="deny" :selected="a.default_access === 'deny'" x-text="$t('access.deny')"></option>
+              </select>
+            </td>
+            <td>
+              <select class="app-role" :aria-label="$t('access.col.defaultRole') + ' ' + a.name" :value="a.default_role"
+                      @change="setDefault(a.id, a.default_access, $event.target.value)">
+                <option value="member" :selected="a.default_role === 'member'" x-text="$t('access.member')"></option>
+                <option value="admin" :selected="a.default_role === 'admin'" x-text="$t('access.admin')"></option>
+              </select>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 x-text="$t('access.groups')"></h3>
+  <form class="access-row" @submit.prevent="createGroup()">
+    <input name="new-group" x-model="newGroupName" :placeholder="$t('access.newGroup')" :aria-label="$t('access.newGroup')">
+    <button class="primary" type="submit" id="access-create-group" x-text="$t('access.createGroup')"></button>
+  </form>
+  <div class="access-groups" id="access-groups">
+    <template x-for="g in groups" :key="g.id">
+      <div class="access-group" :data-group="g.name">
+        <div class="access-row">
+          <input class="group-name" x-model="renames[g.id]" :aria-label="$t('access.rename') + ' ' + g.name">
+          <button type="button" class="ghost group-rename" @click="renameGroup(g)" x-text="$t('access.rename')"></button>
+          <button type="button" class="danger group-delete" @click="deleteGroup(g)" x-text="$t('access.delete')"></button>
+        </div>
+        <div class="access-row">
+          <b x-text="$t('access.members')"></b>
+          <template x-for="m in g.members" :key="m.user_id">
+            <span class="chip member-chip"><span x-text="m.name || m.email"></span>
+              <button type="button" class="chip-x" :aria-label="$t('access.remove') + ' ' + (m.name || m.email)" @click="removeMember(g, m.user_id)">✕</button>
+            </span>
+          </template>
+          <span class="muted" x-show="!g.members.length" x-text="$t('access.noMembers')"></span>
+          <select class="member-pick" @change="addMember(g, $event.target.value); $event.target.value = ''" :aria-label="$t('access.addMember')">
+            <option value="" x-text="$t('access.addMember')"></option>
+            <template x-for="u in nonMembers(g)" :key="u.id"><option :value="u.id" x-text="userLabel(u)"></option></template>
+          </select>
+        </div>
+        <div class="access-row">
+          <b x-text="$t('access.rules')"></b>
+          <template x-for="r in g.rules" :key="r.app_id">
+            <span class="chip rule-chip"><span x-text="ruleText(r)"></span>
+              <button type="button" class="chip-x" :aria-label="$t('access.remove') + ' ' + appName(r.app_id)" @click="removeGroupRule(g, r.app_id)">✕</button>
+            </span>
+          </template>
+          <span class="muted" x-show="!g.rules.length" x-text="$t('access.noRules')"></span>
+        </div>
+        <div class="access-row" x-show="groupRule[g.id]">
+          <select class="rule-app" x-model="groupRule[g.id].app" :aria-label="$t('access.col.app')">
+            <option value="" x-text="$t('access.col.app')"></option>
+            <template x-for="a in apps" :key="a.id"><option :value="a.id" x-text="a.name"></option></template>
+          </select>
+          <select class="rule-effect" x-model="groupRule[g.id].effect" :aria-label="$t('access.col.defaultAccess')">
+            <option value="allow" x-text="$t('access.allow')"></option>
+            <option value="deny" x-text="$t('access.deny')"></option>
+          </select>
+          <select class="rule-role" x-model="groupRule[g.id].role" :aria-label="$t('access.col.defaultRole')">
+            <option value="member" x-text="$t('access.member')"></option>
+            <option value="admin" x-text="$t('access.admin')"></option>
+          </select>
+          <button type="button" class="rule-set" @click="setGroupRule(g)" x-text="$t('access.setRule')"></button>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <h3 x-text="$t('access.users')"></h3>
+  <div class="table-wrap">
+    <table id="access-users">
+      <thead><tr>
+        <th x-text="$t('admin.col.user')"></th>
+        <th x-text="$t('access.resolved')"></th>
+        <th x-text="$t('access.rules')"></th>
+      </tr></thead>
+      <tbody>
+        <template x-for="u in users" :key="u.id">
+          <tr :data-user="u.email">
+            <td><b x-text="userLabel(u)"></b><small class="muted" style="display:block" x-text="u.email"></small></td>
+            <td class="resolved" x-text="accessText(u)"></td>
+            <td>
+              <div class="access-row">
+                <template x-for="r in u.rules" :key="r.app_id">
+                  <span class="chip rule-chip"><span x-text="ruleText(r)"></span>
+                    <button type="button" class="chip-x" :aria-label="$t('access.remove') + ' ' + appName(r.app_id)" @click="removeUserRule(u, r.app_id)">✕</button>
+                  </span>
+                </template>
+              </div>
+              <div class="access-row" x-show="userRule[u.id]">
+                <select class="rule-app" x-model="userRule[u.id].app" :aria-label="$t('access.col.app')">
+                  <option value="" x-text="$t('access.col.app')"></option>
+                  <template x-for="a in apps" :key="a.id"><option :value="a.id" x-text="a.name"></option></template>
+                </select>
+                <select class="rule-effect" x-model="userRule[u.id].effect" :aria-label="$t('access.col.defaultAccess')">
+                  <option value="allow" x-text="$t('access.allow')"></option>
+                  <option value="deny" x-text="$t('access.deny')"></option>
+                </select>
+                <select class="rule-role" x-model="userRule[u.id].role" :aria-label="$t('access.col.defaultRole')">
+                  <option value="member" x-text="$t('access.member')"></option>
+                  <option value="admin" x-text="$t('access.admin')"></option>
+                </select>
+                <input class="rule-expires" type="date" x-model="userRule[u.id].expires" :aria-label="$t('access.expires')">
+                <button type="button" class="rule-set" @click="setUserRule(u)" x-text="$t('access.setRule')"></button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 x-text="$t('access.domains')"></h3>
+  <div class="table-wrap">
+    <table id="access-domains">
+      <thead><tr>
+        <th x-text="$t('access.hostname')"></th>
+        <th x-text="$t('access.col.app')"></th>
+        <th x-text="$t('access.status')"></th>
+      </tr></thead>
+      <tbody>
+        <template x-for="d in domains" :key="d.hostname">
+          <tr :data-domain="d.hostname">
+            <td x-text="d.hostname"></td>
+            <td x-text="d.app_id ? appName(d.app_id) : $t('access.kindAuth')"></td>
+            <td>
+              <span class="badge" x-show="d.verified_at" x-text="$t('access.verified')"></span>
+              <div x-show="!d.verified_at">
+                <span class="badge warn" x-text="$t('access.pending')"></span>
+                <small class="muted" style="display:block" x-text="$t('access.txtHint')"></small>
+                <code class="txt-name" x-text="d.txt_name"></code> = <code class="txt-value" x-text="d.txt_value"></code>
+                <button type="button" class="domain-verify" @click="markVerified(d)" x-text="$t('access.markVerified')"></button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+  <form class="access-row" @submit.prevent="addDomain()">
+    <input name="new-domain" x-model="newDomain.host" placeholder="library.example.com" :aria-label="$t('access.hostname')">
+    <select name="new-domain-app" x-model="newDomain.app" :aria-label="$t('access.col.app')">
+      <option value="" x-text="$t('access.noApp')"></option>
+      <template x-for="a in apps" :key="a.id"><option :value="a.id" x-text="a.name"></option></template>
+    </select>
+    <select name="new-domain-kind" x-model="newDomain.kind" :aria-label="$t('access.kind')">
+      <option value="app" x-text="$t('access.kindApp')"></option>
+      <option value="auth" x-text="$t('access.kindAuth')"></option>
+    </select>
+    <button class="primary" type="submit" id="access-add-domain" x-text="$t('access.addDomain')"></button>
+  </form>
+  <p class="note" x-show="lastTxt" id="access-txt" x-text="lastTxt ? $t('access.txtCreated', { name: lastTxt.txt_name, value: lastTxt.txt_value }) : ''"></p>
+  <p class="hint" x-text="$t('access.syncNote')"></p>
+</div>

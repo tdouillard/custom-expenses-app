@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { ROOT, connectDb } from './env.js';
 
 /* Usage: npm run db:backup [-- label]
-   Stores a JSON snapshot of every public table inside Supabase (schema `backups`, last 14 kept). Nothing leaves the database. */
+   Stores a JSON snapshot of every table of schemas public and expenses inside Supabase (schema `backups`, last 14 kept). Nothing leaves the database. */
 const label = process.argv[2] || '';
 const db = await connectDb();
 await db.query(readFileSync(join(ROOT, 'supabase', 'backup.sql'), 'utf8'));

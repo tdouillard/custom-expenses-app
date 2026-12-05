@@ -17,7 +17,9 @@ export const appShell = () => ({
     const start = () => {
       const saved = this.$store.auth.meta.language;
       if (saved) this.$store.i18n.set(saved);
-      this.$store.data.load(); this.$store.admin.init();
+      // Without app access the no-access page is shown: there is nothing to load.
+      if (!this.$store.auth.hasAccess) return;
+      this.$store.data.load(); this.$store.admin.init(this.$store.auth.isAdmin);
     };
     this.$watch('$store.auth.user', (user) => {
       if (user) return start();

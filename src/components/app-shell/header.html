@@ -23,7 +23,7 @@
         <div>
           <b x-text="$store.auth.displayName"></b>
           <span class="muted user-email" x-text="$store.auth.user?.email"></span>
-          <span class="muted" x-text="$store.admin.isAdmin ? $t('role.admin') : $t('role.member')"></span>
+          <span class="muted" x-text="$store.auth.isAdmin ? $t('role.admin') : $t('role.member')"></span>
         </div>
       </div>
       <label class="profile-language">
@@ -52,7 +52,7 @@
     <svg class="pb-icon" x-icon="activity"></svg><span x-text="$t('nav.activity')"></span>
   </button>
   <div class="pb-nav__spacer"></div>
-  <button type="button" class="pb-nav__btn" id="nav-admin" x-cloak x-show="$store.admin.isAdmin" :aria-current="$store.nav.isCurrent('admin') ? 'page' : null" @click="$store.nav.go('admin')">
+  <button type="button" class="pb-nav__btn" id="nav-admin" x-cloak x-show="$store.auth.isAdmin" :aria-current="$store.nav.isCurrent('admin') ? 'page' : null" @click="$store.nav.go('admin')">
     <svg class="pb-icon" x-icon="shield"></svg><span x-text="$t('nav.admin')"></span>
   </button>
 </nav>

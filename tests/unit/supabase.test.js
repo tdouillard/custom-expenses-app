@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SupabaseClient, ApiError } from '../../src/services/supabase.js';
+import { SupabaseClient, ApiError, profileHeaders } from '../../src/services/supabase.js';
 import { StateRepository } from '../../src/services/repository.js';
 
 const memory = () => {
@@ -144,6 +144,50 @@ test('server guard errors raised by the database get readable messages', async (
   const { c } = client(() => json(400, { code: 'P0001', message: 'recent_login_required' }));
   c.session = { access_token: 't', refresh_token: 'r', expires_at: 9e9, user: {} };
   await assert.rejects(() => c.rest('/rpc/delete_my_account', { method: 'POST', body: {} }), (e) => e instanceof ApiError && /sign in again/.test(e.message));
+});
+
+test('profile headers pick the schema: Accept-Profile for reads, Content-Profile for writes', () => {
+  assert.deepEqual(profileHeaders('GET', 'expenses'), { 'Accept-Profile': 'expenses' });
+  assert.deepEqual(profileHeaders('HEAD', 'expenses'), { 'Accept-Profile': 'expenses' });
+  assert.deepEqual(profileHeaders('POST', 'expenses'), { 'Content-Profile': 'expenses' });
+  assert.deepEqual(profileHeaders('PATCH', 'public'), { 'Content-Profile': 'public' });
+  assert.deepEqual(profileHeaders('DELETE', 'expenses'), { 'Content-Profile': 'expenses' });
+  assert.deepEqual(profileHeaders('GET', ''), {});
+});
+
+test('rest uses the client schema, a per-call schema overrides it, RPCs follow the write rule', async () => {
+  const { c, calls } = client(() => json(200, []));
+  c.session = { access_token: 't', refresh_token: 'r', expires_at: 9e9, user: {} };
+  await c.rest('/events?select=id');
+  await c.rest('/profiles?select=id', { schema: 'public' });
+  await c.rest('/rpc/user_directory', { method: 'POST', body: {} });
+  await c.rest('/rpc/delete_my_account', { method: 'POST', body: {}, schema: 'public' });
+  assert.equal(calls[0].opts.headers['Accept-Profile'], 'expenses');
+  assert.equal(calls[1].opts.headers['Accept-Profile'], 'public');
+  assert.equal(calls[2].opts.headers['Content-Profile'], 'expenses');
+  assert.equal(calls[3].opts.headers['Content-Profile'], 'public');
+  assert.equal(calls[3].opts.schema, undefined, 'the schema option is not sent to fetch');
+});
+
+test('a client built for another schema sends that schema', async () => {
+  const { c, calls } = client(() => json(200, []));
+  c.schema = 'library';
+  c.session = { access_token: 't', refresh_token: 'r', expires_at: 9e9, user: {} };
+  await c.rest('/books');
+  assert.equal(calls[0].opts.headers['Accept-Profile'], 'library');
+});
+
+test('auth and storage calls never carry profile headers', async () => {
+  const { c, calls } = client(() => json(200, {}));
+  c.session = { access_token: 't', refresh_token: 'r', expires_at: 9e9, user: {} };
+  await c.uploadObject('avatars', 'u1/avatar.jpg', new Blob(['x'], { type: 'image/jpeg' }));
+  await c.removeObject('avatars', 'u1/avatar.jpg');
+  await c.updateUser({ data: { username: 'x' } });
+  await c.reauthenticate();
+  assert.equal(calls.length, 4);
+  for (const call of calls) {
+    assert.ok(!('Accept-Profile' in call.opts.headers) && !('Content-Profile' in call.opts.headers), call.url);
+  }
 });
 
 test('the user directory is read through the RPC, not the profiles table', async () => {

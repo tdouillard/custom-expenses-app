@@ -21,8 +21,8 @@ test('manage members and events, add expenses, then settle the event with a date
   await page.click('#edit-events');
   await page.click('#manage-add');
   await page.fill('input[name=name]', 'Trip');
-  await page.fill('input[name=date]', '2024-05-01');
-  await page.fill('input[name=recipients-input]', 'Alice, Bob');
+  await page.fill('#manage-dlg input[name=date]', '2024-05-01');
+  await page.fill('#manage-dlg input[name=recipients-input]', 'Alice, Bob');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.click('#manage-dlg button[type=submit]');
   await page.click('#manage-close');

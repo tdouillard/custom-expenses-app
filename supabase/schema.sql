@@ -1,25 +1,47 @@
--- Shared data model. Events (and their expenses) are visible only to the users granted access to them,
--- admins see everything. Members and settlements are shared by every signed-in user.
--- Safe to run several times; data from the former single-row `app_state` table is migrated once.
+-- Expense-split data model, in schema `expenses` (PLAN.md phase 5). Shared project: the platform schema (infra repo:
+-- supabase/ciam.sql, then shared.sql) must be applied first. Sign-in and app access come from the token claim `app_access`
+-- (public.has_app / public.app_role, defined there).
+-- Safe to run several times. Tables that still live in `public` are moved into `expenses` once, keeping their rows,
+-- indexes, constraints, policies and triggers. Rollback: supabase/rollback-expenses-schema.sql.
 
-create table if not exists public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
-  email text not null default '',
-  is_admin boolean not null default false,
-  created_at timestamptz not null default now()
-);
+-- 0. Guard: fail early with a clear message when the platform schema is missing.
+do $$
+begin
+  if to_regprocedure('public.has_app(text)') is null or to_regprocedure('public.app_role(text)') is null
+     or to_regclass('ciam.user_app_access') is null then
+    raise exception 'apply the platform identity schema first (supabase/ciam.sql): public.has_app(text) does not exist';
+  end if;
+  if to_regclass('public.profiles') is null or to_regprocedure('public.delete_my_account()') is null
+     or pg_get_functiondef(to_regprocedure('public.delete_my_account()')) not like '%ciam.resolve_access%' then
+    raise exception 'apply the platform shared schema first (supabase/shared.sql): public.profiles / delete_my_account() are missing';
+  end if;
+end $$;
 
-create table if not exists public.members (
+create schema if not exists expenses;
+
+-- 1. public.profiles, handle_new_user, the avatars bucket and delete_my_account() are owned by the platform (shared.sql).
+
+-- 2. Move the app tables out of public (only the ones that still exist there).
+do $$
+declare t text;
+begin
+  foreach t in array array['members', 'events', 'event_access', 'expenses', 'settlements'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('alter table public.%I set schema expenses', t);
+    end if;
+  end loop;
+end $$;
+
+-- 3. Tables (on a fresh database they are created here; on an existing one these are no-ops).
+create table if not exists expenses.members (
   name text primary key,
   created_at timestamptz not null default now()
 );
-
-alter table public.profiles add column if not exists name text not null default '';
 -- A member can be linked to the user it stands for (at most one member per user).
-alter table public.members add column if not exists user_id uuid references auth.users (id) on delete set null;
-create unique index if not exists members_user_idx on public.members (user_id) where user_id is not null;
+alter table expenses.members add column if not exists user_id uuid references auth.users (id) on delete set null;
+create unique index if not exists members_user_idx on expenses.members (user_id) where user_id is not null;
 
-create table if not exists public.events (
+create table if not exists expenses.events (
   id text primary key,
   name text not null,
   date text not null default '',
@@ -27,253 +49,147 @@ create table if not exists public.events (
   created_at timestamptz not null default now()
 );
 -- Event type: 'regular', or 'gifts' for a gift exchange (Christmas, birthdays) where every recipient gets gifts.
-alter table public.events add column if not exists type text not null default 'regular';
+alter table expenses.events add column if not exists type text not null default 'regular';
 do $$ begin
-  alter table public.events add constraint events_type_check check (type in ('regular', 'gifts'));
+  alter table expenses.events add constraint events_type_check check (type in ('regular', 'gifts'));
 exception when duplicate_object then null; end $$;
 
-create table if not exists public.event_access (
-  event_id text not null references public.events (id) on delete cascade,
+create table if not exists expenses.event_access (
+  event_id text not null references expenses.events (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
   primary key (event_id, user_id)
 );
-create index if not exists event_access_user_idx on public.event_access (user_id);
+create index if not exists event_access_user_idx on expenses.event_access (user_id);
 
-create table if not exists public.expenses (
+create table if not exists expenses.expenses (
   id text primary key,
-  event_id text not null references public.events (id) on delete cascade,
+  event_id text not null references expenses.events (id) on delete cascade,
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
-create index if not exists expenses_event_idx on public.expenses (event_id);
+create index if not exists expenses_event_idx on expenses.expenses (event_id);
 
-create table if not exists public.settlements (
+create table if not exists expenses.settlements (
   id text primary key,
   data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 
--- Helpers (security definer so policies can read profiles / event_access without recursion).
-create or replace function public.is_admin() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select coalesce((select p.is_admin from public.profiles p where p.id = (select auth.uid())), false)
-$$;
-
-create or replace function public.has_event_access(eid text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select public.is_admin() or exists (
-    select 1 from public.event_access a where a.event_id = eid and a.user_id = (select auth.uid()))
-$$;
-
--- Every new auth user gets a profile.
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = '' as $$
+-- 4. Drop the policies of the tables this file owns (recreated below), then the triggers and the old public functions
+--    they used. Policies go first because they depend on the functions. (The policies of public.profiles are
+--    recreated by the platform's shared.sql, which therefore runs before this file.)
+do $$
+declare p record;
 begin
-  insert into public.profiles (id, email) values (new.id, coalesce(new.email, '')) on conflict (id) do nothing;
-  return new;
+  for p in select schemaname, tablename, policyname from pg_policies
+           where schemaname = 'expenses' and tablename in ('members', 'events', 'event_access', 'expenses', 'settlements') loop
+    execute format('drop policy %I on %I.%I', p.policyname, p.schemaname, p.tablename);
+  end loop;
 end $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
+drop trigger if exists events_grant_creator on expenses.events;
+drop trigger if exists expenses_touch on expenses.expenses;
 
-insert into public.profiles (id, email)
-  select u.id, coalesce(u.email, '') from auth.users u on conflict (id) do nothing;
+drop function if exists public.is_admin();
+drop function if exists public.has_event_access(text);
+drop function if exists public.grant_creator_access();
+drop function if exists public.touch_updated_at();
+drop function if exists public.user_directory();
+drop function if exists public.import_state(uuid, jsonb);
 
--- Keep profiles.email in step when a user confirms an email change.
-create or replace function public.handle_user_email_change() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  update public.profiles set email = coalesce(new.email, '') where id = new.id;
-  return new;
-end $$;
+-- 5. Helpers in schema expenses.
+-- Administrator of this app: the token says so (app_access.expenses = 'admin'). No table lookup needed.
+create or replace function expenses.is_admin() returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce(public.app_role('expenses') = 'admin', false)
+$$;
 
-drop trigger if exists on_auth_user_email_changed on auth.users;
-create trigger on_auth_user_email_changed after update of email on auth.users
-  for each row when (old.email is distinct from new.email) execute function public.handle_user_email_change();
+-- security definer so policies can read event_access without recursion.
+create or replace function expenses.has_event_access(eid text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.has_app('expenses') and (expenses.is_admin() or exists (
+    select 1 from expenses.event_access a where a.event_id = eid and a.user_id = (select auth.uid())))
+$$;
 
 -- The creator of an event can always open it.
-create or replace function public.grant_creator_access() returns trigger
+create or replace function expenses.grant_creator_access() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if (select auth.uid()) is not null then
-    insert into public.event_access (event_id, user_id) values (new.id, (select auth.uid())) on conflict do nothing;
+    insert into expenses.event_access (event_id, user_id) values (new.id, (select auth.uid())) on conflict do nothing;
   end if;
   return new;
 end $$;
 
-drop trigger if exists events_grant_creator on public.events;
-create trigger events_grant_creator after insert on public.events
-  for each row execute function public.grant_creator_access();
-
-create or replace function public.touch_updated_at() returns trigger
+create or replace function expenses.touch_updated_at() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
 end $$;
 
-drop trigger if exists expenses_touch on public.expenses;
-create trigger expenses_touch before update on public.expenses
-  for each row execute function public.touch_updated_at();
-
--- Row Level Security
-alter table public.profiles enable row level security;
-alter table public.members enable row level security;
-alter table public.events enable row level security;
-alter table public.event_access enable row level security;
-alter table public.expenses enable row level security;
-alter table public.settlements enable row level security;
-
-do $$
-declare p record;
-begin
-  for p in select schemaname, tablename, policyname from pg_policies
-           where schemaname = 'public' and tablename in ('profiles', 'members', 'events', 'event_access', 'expenses', 'settlements') loop
-    execute format('drop policy %I on %I.%I', p.policyname, p.schemaname, p.tablename);
-  end loop;
-end $$;
-
--- Profiles hold emails and admin flags: a user sees their own row, administrators see all of them.
--- Other users are listed through public.user_directory() (names only, no emails).
-create policy "profiles: self or admin" on public.profiles for select to authenticated
-  using (id = (select auth.uid()) or public.is_admin());
-create policy "profiles: admin update" on public.profiles for update to authenticated
-  using (public.is_admin()) with check (public.is_admin());
-
-create policy "members: all" on public.members for all to authenticated using (true) with check (true);
-create policy "settlements: all" on public.settlements for all to authenticated using (true) with check (true);
-
-create policy "events: select" on public.events for select to authenticated using (public.has_event_access(id));
-create policy "events: insert" on public.events for insert to authenticated with check (true);
-create policy "events: update" on public.events for update to authenticated
-  using (public.has_event_access(id)) with check (public.has_event_access(id));
-create policy "events: delete" on public.events for delete to authenticated using (public.has_event_access(id));
-
-create policy "access: read own or admin" on public.event_access for select to authenticated
-  using (user_id = (select auth.uid()) or public.is_admin());
-create policy "access: admin insert" on public.event_access for insert to authenticated with check (public.is_admin());
-create policy "access: admin delete" on public.event_access for delete to authenticated using (public.is_admin());
-
-create policy "expenses: all" on public.expenses for all to authenticated
-  using (public.has_event_access(event_id)) with check (public.has_event_access(event_id));
-
-revoke all on public.profiles, public.members, public.events, public.event_access, public.expenses, public.settlements from anon;
-grant select, update on public.profiles to authenticated;
-grant select, insert, update, delete on public.members, public.events, public.event_access, public.expenses, public.settlements to authenticated;
-
 -- Users a member can be linked to: id and name for everyone, email for administrators only.
-create or replace function public.user_directory()
+-- Only users whose resolved access includes `expenses` are listed. ciam.resolve_access is revoked from every API role,
+-- so this function must keep running as its owner (postgres, the role that applies this file), which keeps EXECUTE.
+-- Do not change the owner of this function.
+create or replace function expenses.user_directory()
 returns table (id uuid, name text, email text)
 language sql stable security definer set search_path = '' as $$
-  select p.id, p.name, case when public.is_admin() then p.email end
+  select p.id, p.name, case when expenses.is_admin() then p.email end
   from public.profiles p
+  where public.has_app('expenses') and (ciam.resolve_access(p.id) ? 'expenses')
   order by p.name, p.email
 $$;
 
-revoke all on function public.user_directory() from public, anon;
-grant execute on function public.user_directory() to authenticated;
+-- 6. Triggers on the moved tables.
+create trigger events_grant_creator after insert on expenses.events
+  for each row execute function expenses.grant_creator_access();
 
--- Imports a legacy state document ({ members, events, expenses, settlements }) and grants `uid` access to its events.
-create or replace function public.import_state(uid uuid, st jsonb) returns void
-language plpgsql security definer set search_path = '' as $$
-declare
-  ev jsonb;
-  ex jsonb;
-  ename text;
-  eid text;
-  ids jsonb := '{}'::jsonb;
-begin
-  insert into public.members (name)
-    select distinct m from jsonb_array_elements_text(coalesce(st -> 'members', '[]'::jsonb)) m
-    on conflict do nothing;
+create trigger expenses_touch before update on expenses.expenses
+  for each row execute function expenses.touch_updated_at();
 
-  for ev in select * from jsonb_array_elements(coalesce(st -> 'events', '[]'::jsonb)) loop
-    ename := case when jsonb_typeof(ev) = 'string' then ev #>> '{}' else ev ->> 'name' end;
-    continue when ename is null or ids ? ename;
-    eid := gen_random_uuid()::text;
-    insert into public.events (id, name, date, recipients) values (
-      eid, ename,
-      case when jsonb_typeof(ev) = 'object' then coalesce(ev ->> 'date', '') else '' end,
-      case when jsonb_typeof(ev) = 'object' then coalesce(ev -> 'recipients', '[]'::jsonb)
-           else coalesce((select jsonb_agg(distinct x ->> 'recipient')
-                          from jsonb_array_elements(coalesce(st -> 'expenses', '[]'::jsonb)) x
-                          where x ->> 'event' = ename and coalesce(x ->> 'recipient', '') <> ''), '[]'::jsonb) end);
-    insert into public.event_access (event_id, user_id) values (eid, uid) on conflict do nothing;
-    ids := ids || jsonb_build_object(ename, eid);
-  end loop;
+-- 7. Row Level Security. Every policy starts with public.has_app('expenses'): no token claim, no access.
+alter table expenses.members enable row level security;
+alter table expenses.events enable row level security;
+alter table expenses.event_access enable row level security;
+alter table expenses.expenses enable row level security;
+alter table expenses.settlements enable row level security;
 
-  for ex in select * from jsonb_array_elements(coalesce(st -> 'expenses', '[]'::jsonb)) loop
-    ename := coalesce(ex ->> 'event', '');
-    if not ids ? ename then
-      eid := gen_random_uuid()::text;
-      insert into public.events (id, name) values (eid, ename);
-      insert into public.event_access (event_id, user_id) values (eid, uid) on conflict do nothing;
-      ids := ids || jsonb_build_object(ename, eid);
-    end if;
-    insert into public.expenses (id, event_id, data)
-      values (coalesce(ex ->> 'id', gen_random_uuid()::text), ids ->> ename, ex - 'event' - 'id')
-      on conflict (id) do nothing;
-  end loop;
+create policy "members: all" on expenses.members for all to authenticated
+  using (public.has_app('expenses')) with check (public.has_app('expenses'));
+create policy "settlements: all" on expenses.settlements for all to authenticated
+  using (public.has_app('expenses')) with check (public.has_app('expenses'));
 
-  insert into public.settlements (id, data)
-    select gen_random_uuid()::text, s from jsonb_array_elements(coalesce(st -> 'settlements', '[]'::jsonb)) s;
-end $$;
+create policy "events: select" on expenses.events for select to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(id));
+create policy "events: insert" on expenses.events for insert to authenticated
+  with check (public.has_app('expenses'));
+create policy "events: update" on expenses.events for update to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(id))
+  with check (public.has_app('expenses') and expenses.has_event_access(id));
+create policy "events: delete" on expenses.events for delete to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(id));
 
-revoke all on function public.import_state(uuid, jsonb) from public, anon, authenticated;
+create policy "access: read own or admin" on expenses.event_access for select to authenticated
+  using (public.has_app('expenses') and (user_id = (select auth.uid()) or expenses.is_admin()));
+create policy "access: admin insert" on expenses.event_access for insert to authenticated
+  with check (public.has_app('expenses') and expenses.is_admin());
+create policy "access: admin delete" on expenses.event_access for delete to authenticated
+  using (public.has_app('expenses') and expenses.is_admin());
 
--- One-time migration of the former per-user app_state rows; their owners become admins.
-do $$
-declare r record;
-begin
-  if to_regclass('public.app_state') is null or exists (select 1 from public.events) then return; end if;
-  for r in execute 'select user_id, state from public.app_state' loop
-    perform public.import_state(r.user_id, r.state);
-    update public.profiles set is_admin = true where id = r.user_id;
-  end loop;
-end $$;
+create policy "expenses: all" on expenses.expenses for all to authenticated
+  using (public.has_app('expenses') and expenses.has_event_access(event_id))
+  with check (public.has_app('expenses') and expenses.has_event_access(event_id));
 
--- Profile photos: private bucket, JPEG only, 2 MB, one file per user at "<user id>/avatar.jpg".
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('avatars', 'avatars', false, 2097152, array['image/jpeg'])
-  on conflict (id) do update set public = false, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg'];
+-- 8. Grants. Anonymous callers get nothing from this schema.
+revoke all on schema expenses from public, anon;
+grant usage on schema expenses to authenticated;
 
-drop policy if exists "avatars: own read" on storage.objects;
-drop policy if exists "avatars: own insert" on storage.objects;
-drop policy if exists "avatars: own update" on storage.objects;
-drop policy if exists "avatars: own delete" on storage.objects;
+revoke all on expenses.members, expenses.events, expenses.event_access, expenses.expenses, expenses.settlements from anon;
+grant select, insert, update, delete on expenses.members, expenses.events, expenses.event_access, expenses.expenses, expenses.settlements to authenticated;
 
-create policy "avatars: own read" on storage.objects for select to authenticated
-  using (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar.jpg');
-create policy "avatars: own insert" on storage.objects for insert to authenticated
-  with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar.jpg');
-create policy "avatars: own update" on storage.objects for update to authenticated
-  using (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar.jpg')
-  with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar.jpg');
-create policy "avatars: own delete" on storage.objects for delete to authenticated
-  using (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar.jpg');
-
--- Deletes the signed-in account. Only allowed shortly after signing in (the session must be under 10 minutes old),
--- and never for the last administrator. Profile, event access and member links are removed by cascade.
--- Expenses and reimbursements keep the names they were recorded with.
-create or replace function public.delete_my_account() returns void
-language plpgsql security definer set search_path = '' as $$
-declare
-  uid uuid := (select auth.uid());
-  sid uuid := nullif((select auth.jwt()) ->> 'session_id', '')::uuid;
-begin
-  if uid is null then raise exception 'not_signed_in'; end if;
-  if not exists (select 1 from auth.sessions s where s.id = sid and s.created_at > now() - interval '10 minutes') then
-    raise exception 'recent_login_required';
-  end if;
-  if public.is_admin() and not exists (select 1 from public.profiles p where p.is_admin and p.id <> uid) then
-    raise exception 'last_admin';
-  end if;
-  delete from auth.users where id = uid;
-end $$;
-
-revoke all on function public.delete_my_account() from public, anon;
-grant execute on function public.delete_my_account() to authenticated;
+revoke all on function expenses.is_admin(), expenses.has_event_access(text), expenses.user_directory() from public, anon;
+grant execute on function expenses.is_admin(), expenses.has_event_access(text), expenses.user_directory() to authenticated;
 
 -- Keep-alive: free Supabase projects pause after 7 days without activity.
 -- .github/workflows/keepalive.yml calls this every 2 days with the publishable key. It only updates one row.

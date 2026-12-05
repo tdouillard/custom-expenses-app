@@ -1,0 +1,7 @@
+.access { display:grid; gap:.9rem; }
+.access h3 { margin:.6rem 0 0; font-size:1rem; }
+.access .access-row { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.25rem 0; }
+.access .access-group { border-radius:14px; padding:.7rem .9rem; box-shadow:var(--inset); display:grid; gap:.2rem; }
+.access .chip-x { background:none; box-shadow:none; padding:0 .2rem; cursor:pointer; }
+.access input, .access select { max-width:100%; }
+.access code { overflow-wrap:anywhere; font-size:.78rem; }

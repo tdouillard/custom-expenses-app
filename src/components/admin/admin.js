@@ -103,7 +103,6 @@ export const adminPage = () => ({
     const events = this.draft.events;
     return {
       users: users.length,
-      admins: users.filter((u) => u.is_admin).length,
       events: events.length,
       expenses: events.reduce((n, ev) => n + ev.expenseCount, 0),
       total: events.reduce((n, ev) => n + this.totalOf(ev), 0),
@@ -162,7 +161,8 @@ export const adminPage = () => ({
   resetDraft() {
     const { users, events, access } = this.$store.admin;
     this.draft = {
-      users: users.map((u) => ({ id: u.id, email: u.email, is_admin: !!u.is_admin, name: u.name || '', member: this.memberOf(u.id) })),
+      // Roles are not read or written here any more (app_access, managed by the platform): every draft user is a member.
+      users: users.map((u) => ({ id: u.id, email: u.email, is_admin: false, name: u.name || '', member: this.memberOf(u.id) })),
       newUsers: [],
       events: events.map((e) => ({ id: e.id, name: e.name, date: e.date || '', recipients: e.recipients, expenseCount: e.expenseCount })),
       removed: [],
@@ -250,7 +250,7 @@ export const adminPage = () => ({
       for (const u of this.draftUsers) {
         const old = admin.users.find((x) => x.id === u.id);
         const name = nameOf(u);
-        if (!old || old.is_admin !== u.is_admin || (old.name || '') !== name) await r.setProfile(realId(u), { is_admin: u.is_admin, name });
+        if (!old || (old.name || '') !== name) await r.setName(realId(u), name);
         for (const ev of d.events) {
           const had = admin.hasAccess(ev.id, u.id);
           if (this.has(u.id, ev.id) && !had) await r.grant(ev.id, realId(u));

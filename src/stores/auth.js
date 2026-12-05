@@ -1,4 +1,5 @@
 import { avatarPath } from '../core/avatar.js';
+import { APP_ID, appAccessOf } from '../core/access.js';
 
 /* Authentication state shared by every component. `client` is a SupabaseClient. */
 export function createAuthStore(client, { location = globalThis.location, history = globalThis.history } = {}) {
@@ -9,6 +10,14 @@ export function createAuthStore(client, { location = globalThis.location, histor
     password: '',
     error: '',
     busy: false,
+
+    /* Roles per app from the access token (`{}` when signed out). Read from the token, so it follows the next refresh. */
+    get appAccess() { void this.user; return appAccessOf(client.session?.access_token); },
+    /* Signed in, and the token lists this app: otherwise the no-access page is shown. */
+    get hasAccess() { return Object.hasOwn(this.appAccess, APP_ID); },
+    get isAdmin() { return this.appAccess[APP_ID] === 'admin'; },
+    /* Administrator of the platform (app_access.platform = 'admin'): may open the Access section. */
+    get isPlatformAdmin() { return this.appAccess.platform === 'admin'; },
 
     async init() {
       try {
@@ -72,7 +81,7 @@ export function createAuthStore(client, { location = globalThis.location, histor
     /* Removes the photo, then the account itself (server-side checks in delete_my_account). */
     async deleteAccount() {
       await client.removeObject('avatars', avatarPath(this.user.id));
-      await client.rest('/rpc/delete_my_account', { method: 'POST', body: {} });
+      await client.rest('/rpc/delete_my_account', { method: 'POST', schema: 'public', body: {} });
       client.forgetSession();
       this.user = null;
     },

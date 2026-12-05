@@ -1,0 +1,9 @@
+<section class="no-access-wrap">
+  <div class="card no-access-card">
+    <h1 x-text="'💸 ' + $t('app.title')"></h1>
+    <h2 x-text="$t('noAccess.title')"></h2>
+    <p x-text="$t('noAccess.text')"></p>
+    <p class="muted no-access-email" x-text="email"></p>
+    <button class="primary" type="button" id="no-access-sign-out" @click="signOut()" x-text="$t('noAccess.signOut')"></button>
+  </div>
+</section>

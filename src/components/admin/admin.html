@@ -15,7 +15,6 @@
     <div class="admin-stat">
       <span class="label" x-text="$t('admin.statUsers')"></span>
       <b x-text="stats.users"></b>
-      <span class="hint" x-text="$t('admin.statUsersSub', { count: stats.admins })"></span>
     </div>
     <div class="admin-stat">
       <span class="label" x-text="$t('admin.statEvents')"></span>
@@ -169,6 +168,9 @@
     </div>
   </section>
 
+  <section class="card" id="access-admin" x-cloak x-show="$store.auth.isPlatformAdmin"
+           data-include="src/components/admin/access.html" x-data="accessAdmin"></section>
+
   <div class="admin-picker" x-show="picker" x-cloak :style="pickerStyle" role="dialog"
        @click.outside="closePicker()" @keydown.escape.window="closePicker()">
     <div class="admin-picker-top">
@@ -216,15 +218,7 @@
           <input x-model="drawerUser.name" :placeholder="drawerUser.email">
         </label>
 
-        <div class="admin-field">
-          <span x-text="$t('admin.role')"></span>
-          <div class="admin-seg" role="group" :aria-label="$t('admin.role')">
-            <button type="button" :aria-pressed="String(!drawerUser.is_admin)" :disabled="drawerUser.id === $store.auth.user?.id"
-                    @click="drawerUser.is_admin = false" x-text="$t('role.member')"></button>
-            <button type="button" :aria-pressed="String(drawerUser.is_admin)" :disabled="drawerUser.id === $store.auth.user?.id"
-                    @click="drawerUser.is_admin = true" x-text="$t('role.admin')"></button>
-          </div>
-        </div>
+        <p class="note" id="admin-roles-note" x-text="$t('admin.rolesNote')"></p>
 
         <label class="admin-field">
           <span x-text="$t('admin.col.linkedMember')"></span>

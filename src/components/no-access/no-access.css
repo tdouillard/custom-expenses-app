@@ -1,0 +1,5 @@
+.no-access-wrap { min-height:100vh; display:grid; place-items:center; padding:1rem; }
+.no-access-card { width:min(420px, 100%); display:grid; gap:.8rem; }
+.no-access-card h1 { font-size:1.3rem; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.no-access-card p { margin:0; }
+.no-access-email { overflow-wrap:anywhere; }

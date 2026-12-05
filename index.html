@@ -16,7 +16,9 @@
 
   <div x-cloak x-show="$store.auth.ready && !$store.auth.user && page === 'forgot-password'" data-include="src/components/forgot-password/forgot-password.html" x-data="forgotPasswordPage()"></div>
 
-  <div class="pb-app" x-cloak x-show="$store.auth.user">
+  <div x-cloak x-show="$store.auth.user && !$store.auth.hasAccess" data-include="src/components/no-access/no-access.html" x-data="noAccessPage"></div>
+
+  <div class="pb-app" x-cloak x-show="$store.auth.hasAccess">
     <div class="contents" data-include="src/components/app-shell/header.html"></div>
 
     <main class="pb-main" id="main">
@@ -27,14 +29,14 @@
       <section class="pb-view" id="page-balances" x-cloak x-show="$store.nav.view === 'balances'" data-include="src/components/balances/balances.html" x-data="balancesPage"></section>
       <section class="pb-view" id="page-activity" x-cloak x-show="$store.nav.view === 'activity'" data-include="src/components/activity/activity.html" x-data="activityPage"></section>
 
-      <div class="admin-page" x-cloak x-show="$store.admin.isAdmin && $store.nav.view === 'admin'"
+      <div class="admin-page" x-cloak x-show="$store.auth.isAdmin && $store.nav.view === 'admin'"
            data-include="src/components/admin/admin.html" x-data="adminPage"></div>
       <div class="account-page" x-cloak x-show="$store.nav.view === 'account'"
            data-include="src/components/account/account.html" x-data="accountPage"></div>
     </main>
   </div>
 
-  <div x-cloak x-show="$store.auth.user">
+  <div x-cloak x-show="$store.auth.hasAccess">
     <button type="button" class="pb-btn pb-btn--primary app-fab only-phone" id="add-expense-fab" @click="addExpense()" :aria-label="$t('header.addExpense')">
       <svg class="pb-icon" x-icon="plus"></svg>
     </button>

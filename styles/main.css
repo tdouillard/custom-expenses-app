@@ -2,7 +2,9 @@
 @import url("layout.css");
 @import url("../src/components/login/login.css");
 @import url("../src/components/admin/admin.css");
+@import url("../src/components/admin/access.css");
 @import url("../src/components/forgot-password/forgot-password.css");
+@import url("../src/components/no-access/no-access.css");
 @import url("../src/components/events/events.css");
 @import url("../src/components/event/event.css");
 @import url("../src/components/expense-dialog/expense-dialog.css");

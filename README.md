@@ -29,7 +29,8 @@ Site: https://tdouillard.github.io/custom-expenses-app/ (branch `dev`, folder `/
 - `src/config/`: table columns and collections (members, events), which drive the generic rendering. Labels are translation keys.
 - `src/services/`: Supabase client (fetch) and state repository.
 - `src/stores/`: Alpine stores (auth, data, admin, i18n).
-- `supabase/schema.sql`: shared tables (`profiles`, `members`, `events`, `event_access`, `expenses`, `settlements`) + RLS.
+- `supabase/schema.sql`: the app tables (`members`, `events`, `event_access`, `expenses`, `settlements`) in schema `expenses`, with RLS. `profiles` stays in `public` (shared by every app). Needs the platform identity schema (`ciam.sql`, see [Setup](#setup)).
+- `supabase/seed-expenses-access.sql`, `supabase/rollback-expenses-schema.sql`: one-off cut-over and rollback scripts (see [Upgrading](#upgrading-an-existing-database)). `supabase/backup.sql`: in-database snapshots.
 - No HTML in the JS; no build step.
 
 ## Languages
@@ -41,19 +42,51 @@ Site: https://tdouillard.github.io/custom-expenses-app/ (branch `dev`, folder `/
 - Text in templates uses `x-text="$t('key')"`; in JavaScript, use `t('key', { name })` from `src/core/i18n.js`. Missing keys fall back to English.
 - CSV import accepts column headers in French, English and German (`Cadeau`/`Gift`/`Bezeichnung`, `Montant`/`Amount`/`Betrag`, and so on).
 
+## One Supabase project, several apps
+
+This app lives in the **shared Supabase project** ("project A") together with libray-app, and the project holds the platform itself:
+
+| Where | What |
+|---|---|
+| schema `expenses` | this app's tables (RLS requires `app_access.expenses`) |
+| schema `library` | libray-app's tables |
+| schema `ciam` (not exposed to the API) | apps, groups, per-user rules, domains, `resolve_access()` and the token hook |
+| `public` | shared `profiles`, `delete_my_account()`, the `avatars` bucket, the access-admin RPCs (`access_*`), `has_app()` / `app_role()` |
+
+Access rule, evaluated when a token is issued: a user rule (allow or deny, optional expiry) wins; otherwise group rules (any deny wins, else the highest role); otherwise the app's default. The result is the `app_access` claim of the token, for example `{"expenses":"admin","library":"member"}`. Changes reach a user at their next token refresh (15 minutes with the recommended JWT expiry).
+
+**Platform prerequisite.** The platform repo (`infra/`, to become the private `platform` repo) owns `ciam.sql`, `shared.sql` and `admin.sql`. `npm run db:setup` there applies them in that order. `supabase/schema.sql` of this repo refuses to run until they are in place.
+
 ## Setup
 
 1. Create `.env` (see `.env.example`) with `SUPABASE_URL`, the publishable key and `SUPABASE_DB_PASSWORD`.
-2. `npm install`
-3. `npm run config`: generates `config.js` (URL + publishable key only, committed).
-4. `npm run db:setup`: applies `supabase/schema.sql`.
-5. `npm start`, then open http://localhost:3003.
+2. Apply the platform schema to the same Supabase project (`npm run db:setup` in the platform repo: `ciam.sql`, `shared.sql`, `admin.sql`), and enable its access token hook (Authentication → Hooks → *Customize Access Token*). This repo's `db:setup` refuses to run without it.
+3. In the Supabase API settings, add `expenses` to *Exposed schemas*. Without it the API cannot reach the tables.
+4. `npm install`
+5. `npm run config`: generates `config.js` (URL + publishable key only, committed).
+6. `npm run db:setup`: applies `supabase/schema.sql`.
+7. `npm start`, then open http://localhost:3003.
 
 The database password is only used by the local scripts; it is never sent to the browser or committed.
 
-To import existing data (the account must already exist): `npm run db:import -- <email> [state.json]`.
+The app reads and writes its tables in schema `expenses` (`Accept-Profile` / `Content-Profile` headers, set once in `src/services/supabase.js`). `profiles`, the RPC `delete_my_account` and the `access_*` RPCs live in `public` (platform-owned), and the client sends them to `public` per call.
 
 ## Upgrading an existing database
+
+### Move to schema `expenses` (PLAN.md phase 5)
+
+The tables move from `public` to `expenses` in the same project: rows, indexes, policies and triggers move with them, so nothing is copied. Do the steps in this order; the new front-end and the schema move must go out together, because Pages serves `dev` directly.
+
+1. Platform: `ciam.sql` and `shared.sql` (and `admin.sql`) applied, in that order, right before step 4 (`shared.sql` replaces the old profile policies and `delete_my_account()`), token hook enabled, `expenses` in *Exposed schemas* (see [Setup](#setup)).
+2. Backup: run `db.yml` by hand with action `backup-only` (or `npm run db:backup -- pre-schema-move` locally). The merge in step 4 also takes a snapshot before it applies anything.
+3. In the Supabase SQL editor, run `supabase/seed-expenses-access.sql`. It puts every current user in the `family` group and gives every current administrator (`profiles.is_admin`) an `admin` rule for `expenses` **and** for `platform` (so they can open the Access section). It is idempotent. Check the group in `ciam` before going on.
+4. Merge to `dev`. `db.yml` applies `schema.sql` (the tables move, and the schema's guard refuses to run if step 1 is missing), and Pages publishes the new front-end within a minute or two.
+5. Smoke test: events, quick add, gifts, balances and suggested payments, recording and editing a payment, activity filters, sharing, administration (access per event, names), CSV import, languages, avatar. A user without `expenses` in their token should see *No access to Expenses*.
+6. Someone who was signed in during the change may still hold a token without `app_access` until it refreshes (within an hour, or sooner after signing out and back in). If they see *No access to Expenses* and should not, ask them to sign out and back in.
+
+**Rollback:** revert the merge on `dev` (the previous front-end comes back), then run `supabase/rollback-expenses-schema.sql` in the SQL editor. It moves the tables back to `public`, restores the previous functions and policies, and sets `profiles.is_admin` for every current administrator. It only promotes: check `profiles.is_admin` afterwards. It is safe to run again. The previous front-end does not check `app_access`, so after the rollback everyone with an account can read what their event access allows, as before the move.
+
+### Event types
 
 This version adds an event **type** (`regular` or `gifts`). Run `npm run db:setup` once before deploying: it adds the `events.type` column (default `regular`). Other changes need no migration:
 
@@ -64,11 +97,14 @@ To turn an event into a gift exchange: **Manage events** → edit the event → 
 
 ## Shared access and administration
 
-- Each event (and its expenses) is only visible to users who were granted access; administrators see everything. The author of an event automatically has access to it.
-- Members and reimbursements are shared by all signed-in users.
-- The **Administration** tab (visible to administrators) manages roles, access per event, and lets you create / rename / delete events.
-- First administrator: in the Supabase SQL editor, run `update public.profiles set is_admin = true where email = '<email>';`.
-- Migration: running `npm run db:setup` once migrates the old `app_state` rows (their owners become administrators). The `app_state` table is no longer used and can be dropped afterwards.
+- Who may use the app is decided by the platform: the access token carries `app_access`, and this app needs an `expenses` key in it (`member` or `admin`). Without it the app shows *No access to Expenses*. The rules live in `ciam.user_app_access` and `ciam.group_app_access`.
+- Row security in the database enforces access. The page only decides what to show.
+- Each event (and its expenses) is only visible to users who were granted access; administrators (`app_access.expenses = 'admin'`) see everything. The author of an event automatically has access to it.
+- Members and reimbursements are shared by all users who have access to the app.
+- The **Administration** tab (visible to administrators) manages access per event, and lets you create / rename / delete events.
+- Its **Access** section is visible only to platform administrators (`app_access.platform = 'admin'`). It calls the `access_*` RPCs of the platform (each refuses anyone else) to: set an app's default access and role; create / rename / delete groups and add or remove members; set group and per-user rules (allow or deny, role, optional expiry); list domains, add one (it shows the TXT record to create), and mark it verified by hand. After verifying a domain, run the `auth-config` sync in the platform repo. The first platform administrators come from `seed-expenses-access.sql`; later ones are set from this section (user rule `platform` = allow, role admin).
+- New accounts have no access to this app until they are granted it: add them to the `family` group (granted `expenses`) in the Access section, or with SQL: `insert into ciam.group_members (group_id, user_id) select g.id, u.id from ciam.groups g, auth.users u where g.name = 'family' and u.email = '<email>' on conflict do nothing;`
+- `profiles.is_admin` is kept for rollback only. Nothing reads it any more.
 
 ## Authentication
 
@@ -80,3 +116,4 @@ In Supabase → Authentication → URL Configuration, add the GitHub Pages site 
 
 - `npm test`: unit tests (`node --test`).
 - `npm run test:e2e`: Playwright (simulated Supabase). First time: `npx playwright install chromium`.
+- `npm run test:db`: the migration and row-security test on a real Postgres (15 or later). It is skipped unless `TEST_DATABASE_URL` is set. It drops and recreates the `public`, `expenses`, `ciam`, `auth`, `storage` and `backups` schemas, so use a throwaway **local** database only, for example `TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres npm run test:db`. The stubs in `tests/db/` stand in for Supabase's auth and storage.

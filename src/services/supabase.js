@@ -38,10 +38,17 @@ function messageOf(data, status) {
   return data?.msg || data?.message || data?.error_description || data?.error || `Error ${status}`;
 }
 
-/* Tiny Supabase client: GoTrue email/password auth and PostgREST calls over fetch, with a persisted session. */
+/* PostgREST picks the schema from Accept-Profile (reads) or Content-Profile (writes and RPC calls). */
+export function profileHeaders(method, schema) {
+  if (!schema) return {};
+  return method === 'GET' || method === 'HEAD' ? { 'Accept-Profile': schema } : { 'Content-Profile': schema };
+}
+
+/* Tiny Supabase client: GoTrue email/password auth and PostgREST calls over fetch, with a persisted session.
+   `schema` is the database schema of this app's tables (PostgREST calls only; auth and storage have none). */
 export class SupabaseClient {
-  constructor({ url, key, storage = globalThis.localStorage, fetchFn = (...a) => globalThis.fetch(...a), now = Date.now }) {
-    Object.assign(this, { url: url.replace(/\/$/, ''), key, storage, fetchFn, now });
+  constructor({ url, key, schema = 'expenses', storage = globalThis.localStorage, fetchFn = (...a) => globalThis.fetch(...a), now = Date.now }) {
+    Object.assign(this, { url: url.replace(/\/$/, ''), key, schema, storage, fetchFn, now });
     this.session = this.#readSession();
   }
 
@@ -169,9 +176,10 @@ export class SupabaseClient {
     await this.#call('/auth/v1/reauthenticate', { token: await this.accessToken() });
   }
 
-  /* PostgREST call authenticated as the signed-in user; refreshes the token once on a 401. */
-  async rest(path, options = {}) {
-    return this.#authorized(`/rest/v1${path}`, options);
+  /* PostgREST call authenticated as the signed-in user, in this client's schema unless `schema` is given
+     (`profiles` and the public RPCs live in `public`). RPC calls are POSTs and follow the same rule. Refreshes the token once on a 401. */
+  async rest(path, { schema = this.schema, method = 'GET', headers = {}, ...options } = {}) {
+    return this.#authorized(`/rest/v1${path}`, { ...options, method, headers: { ...profileHeaders(method, schema), ...headers } });
   }
 
   /* Storage API call authenticated as the signed-in user; refreshes the token once on a 401. */

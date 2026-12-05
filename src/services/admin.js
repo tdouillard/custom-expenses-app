@@ -1,19 +1,15 @@
 import { newId } from '../core/expenses.js';
 
-/* Administration calls: profiles, events and who may access which event. Only admins pass RLS for most of these. */
+/* Administration calls: profiles, events and who may access which event. Only admins pass RLS for most of these.
+   Administrator status is not stored in profiles any more (it is an app_access role, managed by the platform). */
 export class AdminRepository {
   constructor(client) {
     this.client = client;
   }
 
-  async profile() {
-    const rows = await this.client.rest(`/profiles?select=id,email,name,is_admin&id=eq.${this.client.user.id}`);
-    return rows?.[0] || null;
-  }
-
   async overview() {
     const [users, events, access, expenses] = await Promise.all([
-      this.client.rest('/profiles?select=id,email,name,is_admin&order=email'),
+      this.client.rest('/profiles?select=id,email,name&order=email', { schema: 'public' }),
       this.client.rest('/events?select=id,name,date,recipients&order=name'),
       this.client.rest('/event_access?select=event_id,user_id'),
       this.client.rest('/expenses?select=id,event_id'),
@@ -25,8 +21,8 @@ export class AdminRepository {
 
   createUser(email, password) { return this.client.createUser(email, password); }
 
-  setProfile(userId, { is_admin, name }) {
-    return this.client.rest(`/profiles?id=eq.${userId}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { is_admin, name } });
+  setName(userId, name) {
+    return this.client.rest(`/profiles?id=eq.${userId}`, { method: 'PATCH', schema: 'public', headers: { Prefer: 'return=minimal' }, body: { name } });
   }
 
   grant(eventId, userId) {
