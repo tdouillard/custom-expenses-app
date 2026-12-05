@@ -106,3 +106,24 @@ export function removeItem(state, kind, index) {
   h.remove(state, index);
   return {};
 }
+
+/* Deletes an event together with its expenses and payments. Returns how many of each were removed. */
+export function removeEventCascade(state, index) {
+  const name = state.events[index].name;
+  const expenses = state.expenses.filter((e) => e.event === name).length;
+  const payments = state.settlements.filter((x) => x.event === name).length;
+  state.expenses = state.expenses.filter((e) => e.event !== name);
+  state.settlements = state.settlements.filter((x) => x.event !== name);
+  state.events.splice(index, 1);
+  return { expenses, payments };
+}
+
+export function eventUsage(state, index) {
+  const name = state.events[index]?.name;
+  const gifts = state.expenses.filter((e) => e.event === name && (e.recipient || (e.delivery && e.delivery !== 'none'))).length;
+  return {
+    expenses: state.expenses.filter((e) => e.event === name).length,
+    payments: state.settlements.filter((x) => x.event === name).length,
+    gifts,
+  };
+}

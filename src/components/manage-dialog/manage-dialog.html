@@ -1,7 +1,121 @@
 <dialog x-ref="dlg" id="manage-dlg">
-  <h2 x-text="$t(config.title)"></h2>
+  <template x-if="kind === 'events' && view === 'list'">
+    <div class="ev-manage">
+      <div class="mg-head">
+        <div class="mg-grow"><h2 x-text="$t(config.title)"></h2><p class="muted mg-sub" id="manage-sub" x-text="$t('manage.subtitle', { count: totalEvents, attention: attentionCount })"></p></div>
+      </div>
+      <div class="mg-tools">
+        <input type="search" name="event-search" x-model="search" :placeholder="$t('manage.search')" :aria-label="$t('manage.search')">
+        <div class="pb-seg" role="group" :aria-label="$t('manage.show')">
+          <template x-for="f in filters" :key="f.id">
+            <button type="button" :data-filter="f.id" :aria-pressed="filter === f.id" @click="filter = f.id" x-text="$t(f.label)"></button>
+          </template>
+        </div>
+      </div>
+      <div id="manage-list">
+        <template x-for="g in groups" :key="g.id">
+          <section :data-group="g.id">
+            <p class="mg-grp"><span x-text="$t(g.label)"></span> <b x-text="g.rows.length"></b></p>
+            <template x-for="row in g.rows" :key="row.index">
+              <button type="button" class="pb-card mg-ev" :class="{ 'mg-ev--past': g.id === 'past' }" :data-event="row.item.name" @click="startEdit(row.index, row.item)">
+                <span class="pb-appicon" aria-hidden="true">
+                  <template x-if="row.item.type === 'gifts'"><svg class="pb-icon" x-icon="gift"></svg></template>
+                  <template x-if="row.item.type === 'anniversary'"><svg class="pb-icon" x-icon="calendar"></svg></template>
+                  <template x-if="row.item.type !== 'gifts' && row.item.type !== 'anniversary'"><svg class="pb-icon" x-icon="calendar"></svg></template>
+                </span>
+                <span class="mg-ev__name" x-text="row.item.name"></span>
+                <span class="mg-ev__go" aria-hidden="true">›</span>
+                <span class="mg-ev__meta" x-text="meta(row.item)"></span>
+                <span class="mg-ev__status">
+                  <span class="mg-ev__label" x-text="$t(typeLabel(row.item.type))"></span>
+                  <span class="pb-tag pb-tag--warn" x-show="row.status.giftsToOrder" x-text="$t('manage.giftsToOrder', { count: row.status.giftsToOrder })"></span>
+                  <span class="pb-tag pb-tag--bad" x-show="row.status.unpaid" x-text="$t('events.unpaidTag', { count: row.status.unpaid })"></span>
+                  <span class="pb-tag pb-tag--ok" x-show="row.status.settled" x-text="$t('manage.settled')"></span>
+                </span>
+              </button>
+            </template>
+          </section>
+        </template>
+        <p class="muted" x-show="!groups.length" x-text="$t(config.emptyText)"></p>
+      </div>
+      <menu>
+        <button type="button" id="manage-add" @click="add()" x-text="$t(config.addLabel)"></button>
+        <button class="primary" type="button" id="manage-close" @click="closeDialog()" x-text="$t('common.close')"></button>
+      </menu>
+    </div>
+  </template>
 
-  <div x-show="view === 'list'">
+  <template x-if="kind === 'events' && view === 'edit'">
+    <form class="ev-manage" @submit.prevent="save()">
+      <div class="mg-head">
+        <div class="mg-grow">
+          <h2 x-text="editing ? $t('collections.editTitle', { name: draft.name }) : $t(config.newLabel)"></h2>
+          <p class="muted mg-sub" x-show="editing" x-text="usageText"></p>
+        </div>
+      </div>
+
+      <div class="mg-sec">
+        <h3><i>1</i> <span x-text="$t('manage.basics')"></span></h3>
+        <p class="muted" x-text="$t('manage.basicsHint')"></p>
+        <div class="mg-row2">
+          <div class="field"><label><span x-text="$t('field.name')"></span><input name="name" x-model="draft.name" required></label></div>
+          <div class="field"><label><span x-text="$t('field.date')"></span><input type="date" name="date" x-model="draft.date"></label></div>
+        </div>
+      </div>
+
+      <div class="mg-sec">
+        <h3><i>2</i> <span x-text="$t('field.type')"></span></h3>
+        <p class="muted" x-text="$t('manage.typeHint')"></p>
+        <div class="mg-types" role="radiogroup">
+          <template x-for="o in typeOptions" :key="o.value">
+            <label class="mg-type" :class="{ 'is-on': draft.type === o.value }">
+              <input type="radio" name="type" :value="o.value" x-model="draft.type">
+              <span class="mg-type__name" x-text="$t(o.label)"></span>
+              <span class="mg-type__desc" x-text="$t(o.desc)"></span>
+            </label>
+          </template>
+        </div>
+        <div class="mg-tabs" id="manage-tabs" aria-live="polite">
+          <span class="muted" x-text="$t('manage.tabsShown')"></span>
+          <template x-for="(tab, i) in previewTabs" :key="tab">
+            <span class="pb-tag" :class="{ 'pb-tag--accent': i === 0 && tab !== 'expenses' }" x-text="$t(TAB_LABELS[tab])"></span>
+          </template>
+        </div>
+        <p class="muted mg-note" x-text="$t('manage.typeSafe')"></p>
+      </div>
+
+      <div class="mg-sec">
+        <h3><i>3</i> <span x-text="$t(recipientsTitle)"></span> <span class="mg-count" id="manage-count" x-text="$t('manage.selected', { count: draft.recipients.length })"></span></h3>
+        <p class="muted" x-text="$t('manage.recipientsHint')"></p>
+        <div class="mg-people" id="manage-people">
+          <template x-for="p in peopleChips" :key="p.name">
+            <button type="button" class="mg-person" :class="{ 'mg-person--extra': !p.member }" :aria-pressed="p.on" :data-person="p.name" @click="toggleRecipient(p.name)" x-text="p.name"></button>
+          </template>
+        </div>
+        <div class="mg-people-tools">
+          <input name="recipients-input" :placeholder="$t('manage.addOther')" x-model="tagInputs.recipients" @keydown.enter.prevent="addTags({ key: 'recipients' })">
+          <button type="button" @click="addTags({ key: 'recipients' })" x-text="$t('common.add')"></button>
+          <button type="button" class="link" @click="selectAll()" x-text="$t('manage.selectAll')"></button>
+        </div>
+        <p class="muted mg-note" x-text="$t('manage.recipientsNote')"></p>
+      </div>
+
+      <div class="form-error" role="alert" id="manage-error" x-cloak x-show="error" x-text="error"></div>
+      <menu class="mg-foot">
+        <button type="button" id="manage-back" @click="back()" x-text="$t('common.back')"></button>
+        <button class="primary" type="submit" x-text="$t('common.save')"></button>
+      </menu>
+
+      <div class="mg-danger" x-show="editing">
+        <p class="mg-grow"><b x-text="$t('manage.deleteTitle')"></b><br><span class="muted" x-text="$t('manage.deleteHint', { expenses: usage.expenses, payments: usage.payments })"></span></p>
+        <button type="button" class="danger" id="manage-delete" @click="removeEvent()" x-text="$t('manage.deleteBtn')"></button>
+      </div>
+    </form>
+  </template>
+
+  <h2 x-show="kind !== 'events'" x-text="$t(config.title)"></h2>
+
+  <div x-show="kind !== 'events' && view === 'list'">
     <ul class="item-list" id="manage-list">
       <template x-for="row in rows" :key="row.index">
         <li class="item">
@@ -37,7 +151,7 @@
     </menu>
   </div>
 
-  <template x-if="view === 'edit'">
+  <template x-if="kind !== 'events' && view === 'edit'">
     <form @submit.prevent="save()">
       <h3 x-text="editing ? $t('collections.editTitle', { name: draft.name }) : $t(config.newLabel)"></h3>
       <template x-for="f in config.fields" :key="f.key">
