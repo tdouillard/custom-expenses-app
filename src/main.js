@@ -50,7 +50,10 @@ document.addEventListener('alpine:init', () => {
   Alpine.store('auth', createAuthStore(client, { hubUrl: hubUrl || DEFAULT_HUB_URL }));
   Alpine.store('admin', createAdminStore(new AdminRepository(client)));
   Alpine.store('access', createAccessStore(new AccessRepository(client)));
-  Alpine.store('nav', createNavStore((name) => Alpine.store('data').isGiftEvent(name)));
+  Alpine.store('nav', createNavStore(
+    (name) => Alpine.store('data').isGiftEvent(name),
+    (name) => Alpine.store('data').isAnniversaryEvent(name)
+  ));
   /* <svg class="pb-icon" x-icon="plus"> draws a Pebble outline icon; the expression may be dynamic. */
   Alpine.directive('icon', (el, { expression }, { effect, evaluateLater }) => {
     const known = /^[a-z-]+$/.test(expression);

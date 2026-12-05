@@ -40,11 +40,11 @@ const HANDLERS = {
     nameAt: (s, i) => s.events[i].name,
     names: (s) => s.events.map((e) => e.name),
     usage: (s, name) => s.expenses.filter((e) => e.event === name).length + s.settlements.filter((x) => x.event === name).length,
-    insert: (s, d) => { s.events.push({ name: d.name, date: d.date || '', type: d.type === 'gifts' ? 'gifts' : 'regular', recipients: [...d.recipients] }); },
+    insert: (s, d) => { s.events.push({ name: d.name, date: d.date || '', type: ['gifts', 'anniversary'].includes(d.type) ? d.type : 'regular', recipients: [...d.recipients] }); },
     update(s, i, d) {
       const ev = s.events[i];
       const old = ev.name;
-      Object.assign(ev, { name: d.name, date: d.date || '', type: d.type === 'gifts' ? 'gifts' : 'regular', recipients: [...d.recipients] });
+      Object.assign(ev, { name: d.name, date: d.date || '', type: ['gifts', 'anniversary'].includes(d.type) ? d.type : 'regular', recipients: [...d.recipients] });
       s.expenses.forEach((e) => {
         if (e.event === old) e.event = d.name;
         if (e.event === d.name && e.recipient && !ev.recipients.includes(e.recipient)) e.recipient = '';

@@ -48,10 +48,10 @@ create table if not exists expenses.events (
   recipients jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
--- Event type: 'regular', or 'gifts' for a gift exchange (Christmas, birthdays) where every recipient gets gifts.
+-- Event type: 'regular', 'gifts' for a gift exchange, or 'anniversary' for a dedicated anniversary view.
 alter table expenses.events add column if not exists type text not null default 'regular';
 do $$ begin
-  alter table expenses.events add constraint events_type_check check (type in ('regular', 'gifts'));
+  alter table expenses.events add constraint events_type_check check (type in ('regular', 'gifts', 'anniversary'));
 exception when duplicate_object then null; end $$;
 
 create table if not exists expenses.event_access (

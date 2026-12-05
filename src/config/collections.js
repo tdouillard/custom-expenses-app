@@ -22,6 +22,7 @@ export const COLLECTIONS = {
       { key: 'type', label: 'field.type', type: 'choice', options: [
         { value: 'regular', label: 'events.typeRegular' },
         { value: 'gifts', label: 'events.typeGifts' },
+        { value: 'anniversary', label: 'events.typeAnniversary' },
       ], hint: 'field.typeHint' },
       { key: 'recipients', label: 'field.recipients', type: 'tags', placeholder: 'field.addPerson' },
     ],

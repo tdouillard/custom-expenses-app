@@ -16,3 +16,8 @@
 .steps { display: flex; gap: var(--pb-s1); }
 .steps > i { display: block; width: 18px; height: 6px; border-radius: 3px; box-shadow: var(--pb-inset-sm); }
 .steps > i.on { background: var(--pb-accent); box-shadow: none; }
+
+/* Anniversary overview */
+.anniversary-stats { --pb-cols: 2; margin-bottom: var(--pb-s5); }
+@media (min-width: 900px) { .anniversary-stats { --pb-cols: 3; } }
+.anniversary-overview .section + .section { margin-top: var(--pb-s6); }

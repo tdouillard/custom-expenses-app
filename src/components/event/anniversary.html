@@ -1,0 +1,67 @@
+<div class="section anniversary-overview">
+  <h2 class="pb-section-title" x-text="$t('anniversary.planTitle')"></h2>
+  <div class="pb-grid anniversary-stats">
+    <div class="pb-card pb-stat">
+      <span class="pb-stat__val" x-text="expenses.length"></span>
+      <span class="pb-stat__cap" x-text="$t('anniversary.expenseCount')"></span>
+    </div>
+    <div class="pb-card pb-stat">
+      <span class="pb-stat__val" :class="$row.sign(summary.myBalance)" x-text="$fmt.eur(Math.abs(summary.myBalance))"></span>
+      <span class="pb-stat__cap" x-text="$t(summary.myBalance > 0.004 ? 'you.owedShort' : summary.myBalance < -0.004 ? 'you.oweShort' : 'you.settled')"></span>
+    </div>
+    <div class="pb-card pb-stat">
+      <span class="pb-stat__val" x-text="unpaid.length"></span>
+      <span class="pb-stat__cap" x-text="$t('anniversary.unpaidCount')"></span>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 class="pb-section-title" x-text="$t('anniversary.recentExpenses')"></h2>
+    <div class="pb-list" x-show="expenses.length">
+      <template x-for="e in expenses.slice(0, 5)" :key="e.id">
+        <button type="button" class="pb-row-btn" @click="edit(e)">
+          <span class="pb-appicon pb-appicon--sm" :style="$row.hue(e.paidBy)" x-text="$row.initials(e.paidBy)"></span>
+          <span class="pb-row-btn__main">
+            <span class="pb-row-btn__name" x-text="e.label"></span>
+            <span class="pb-row-btn__meta" x-text="$fmt.fmtDate(e.date) || $t('common.noDate')"></span>
+          </span>
+          <span class="pb-row-btn__side">
+            <span class="pb-row-btn__v" x-text="$fmt.eur(e.amount)"></span>
+            <span class="pb-tag pb-tag--bad" x-show="e.due" x-text="$t('events.unpaidTag', { count: 1 })"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+    <div class="pb-card pb-empty" x-show="!expenses.length">
+      <p x-text="$t('anniversary.noExpenses')"></p>
+      <button type="button" class="pb-btn pb-btn--primary" @click="addExpense()">
+        <svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('anniversary.addExpense')"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="section" x-show="payments.length">
+    <h2 class="pb-section-title" x-text="$t('anniversary.recentPayments')"></h2>
+    <div class="pb-list">
+      <template x-for="p in payments.slice(0, 5)" :key="p.id">
+        <div class="pb-row-btn row-static">
+          <span class="pb-devicon"><svg class="pb-icon pay-icon" x-icon="transfer"></svg></span>
+          <span class="pb-row-btn__main">
+            <span class="pb-row-btn__name" x-text="p.from + ' → ' + p.to"></span>
+            <span class="pb-row-btn__meta" x-text="$fmt.fmtDate(p.date)"></span>
+          </span>
+          <span class="pb-row-btn__v" x-text="$fmt.eur(p.amount)"></span>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <div class="sheet-actions">
+    <button type="button" class="pb-btn pb-btn--primary" @click="addExpense()">
+      <svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('anniversary.addExpense')"></span>
+    </button>
+    <button type="button" class="pb-btn" @click="setTab('balances')">
+      <svg class="pb-icon" x-icon="transfer"></svg><span x-text="$t('anniversary.settleUp')"></span>
+    </button>
+  </div>
+</div>
