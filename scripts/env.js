@@ -16,12 +16,20 @@ export function loadEnv(file = join(ROOT, '.env')) {
   return { ...out, ...process.env };
 }
 
-/* Browser-safe values only: project URL and publishable key. */
+export const DEFAULT_HUB_URL = 'https://hub.tdouillard.fr/';
+
+/* Browser-safe values only: project URL, publishable key, and the optional OAuth client id of the Hub sign-in
+   (empty = password form only). Client ids are public; the secret key never goes here. */
 export function publicConfig(env = loadEnv()) {
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || env.STRIPE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error('SUPABASE_URL and a publishable key are required in .env');
-  return { url, key };
+  return {
+    url,
+    key,
+    oauthClientId: env.EXPENSES_OAUTH_CLIENT_ID || '',
+    hubUrl: env.HUB_URL || DEFAULT_HUB_URL,
+  };
 }
 
 export async function connectDb(env = loadEnv()) {
