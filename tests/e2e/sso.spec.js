@@ -16,13 +16,12 @@ async function withSso(page) {
   }));
 }
 
-/* Clicks the Hub button and returns the authorize URL. A 204 answer makes the browser stay on the app (no navigation
-   is committed), so the pending sign-in can still be read from this page's sessionStorage. */
+/* Opens the app signed out: it goes straight to the Hub, and the authorize URL is returned. A 204 answer makes the
+   browser stay on the app (no navigation is committed), so the pending sign-in can still be read from sessionStorage. */
 async function startHubSignIn(page) {
   await page.route(`${SUPABASE}/auth/v1/oauth/authorize**`, (route) => route.fulfill({ status: 204, body: '' }));
   const request = page.waitForRequest((r) => r.url().startsWith(`${SUPABASE}/auth/v1/oauth/authorize`));
-  /* The 204 answer means no navigation ever commits: do not make the click wait for one. */
-  await page.click('#sso-sign-in', { noWaitAfter: true });
+  await page.goto('/').catch(() => {});
   return new URL((await request).url());
 }
 
@@ -40,10 +39,15 @@ test('without an OAuth client id only the password form is offered', async ({ pa
   await expect(page.locator('input[name=password]')).toBeVisible();
 });
 
-test('with an OAuth client id the Hub button comes first and the password form sits behind a link', async ({ page }) => {
+test('with an OAuth client id the login page is skipped; ?password still shows it', async ({ page }) => {
   await withSso(page);
   await fakeSupabase(page);
-  await page.goto('/');
+  await page.route(`${SUPABASE}/auth/v1/oauth/authorize**`, (route) => route.fulfill({ status: 204, body: '' }));
+  const request = page.waitForRequest((r) => r.url().startsWith(`${SUPABASE}/auth/v1/oauth/authorize`));
+  await page.goto('/').catch(() => {});
+  await request;
+  await page.unroute(`${SUPABASE}/auth/v1/oauth/authorize**`);
+  await page.goto('/?password');
   await expect(page.locator('#sso-sign-in')).toBeVisible();
   await expect(page.locator('#sso-sign-in')).toHaveText('Sign in with your account');
   await expect(page.locator('input[name=password]')).toBeHidden();
@@ -55,7 +59,6 @@ test('with an OAuth client id the Hub button comes first and the password form s
 test('the Hub button sends the browser to the authorize endpoint with PKCE and keeps the verifier for the callback', async ({ page, baseURL }) => {
   await withSso(page);
   await fakeSupabase(page);
-  await page.goto('/');
   const url = await startHubSignIn(page);
 
   expect(url.origin + url.pathname).toBe(`${SUPABASE}/auth/v1/oauth/authorize`);
@@ -87,7 +90,6 @@ test('the callback exchanges the code with the verifier and lands signed in on t
     bodies.push(route.request().postData());
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(hubSession) });
   });
-  await page.goto('/');
   const authorize = await startHubSignIn(page);
   const pending = JSON.parse(await page.evaluate(() => sessionStorage.getItem('expenses.oauth')));
 
@@ -127,7 +129,6 @@ test('a callback with a state it did not start is refused and no code is exchang
 test('access denied by the Hub shows the no-access message and stores no session', async ({ page }) => {
   await withSso(page);
   await fakeSupabase(page);
-  await page.goto('/');
   const authorize = await startHubSignIn(page);
 
   await page.goto(`/auth/callback.html?error=access_denied&error_description=no+access&state=${authorize.searchParams.get('state')}`);

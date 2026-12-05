@@ -39,7 +39,14 @@ export function createAuthStore(client, { location = globalThis.location, histor
         try { await client.accessToken(); } catch { /* expired session: fall back to the login form */ }
       }
       this.user = client.user;
+      /* Signed out with the Hub configured: go straight to the Hub (the splash stays up). */
+      if (!this.user && this.wantsHub()) { await this.signInWithAccount(); return; }
       this.ready = true;
+    },
+    /* The login page is skipped, except for password-reset links and the `?password` escape hatch. */
+    wantsHub() {
+      const hash = location?.hash || '';
+      return this.ssoEnabled && !/^#\/(auth|forgot-password)/.test(hash) && !new URLSearchParams(location?.search || '').has('password');
     },
 
     async submit() {
@@ -107,6 +114,7 @@ export function createAuthStore(client, { location = globalThis.location, histor
     async signOut() {
       await client.signOut();
       this.user = null;
+      if (this.wantsHub()) await this.signInWithAccount();
     },
   };
 }
