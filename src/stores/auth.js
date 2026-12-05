@@ -1,8 +1,9 @@
 import { avatarPath } from '../core/avatar.js';
 import { APP_ID, appAccessOf } from '../core/access.js';
+import { DEFAULT_HUB_URL, beginSignIn } from '../auth/oauth.js';
 
-/* Authentication state shared by every component. `client` is a SupabaseClient. */
-export function createAuthStore(client, { location = globalThis.location, history = globalThis.history } = {}) {
+/* Authentication state shared by every component. `client` is a SupabaseClient. `hubUrl` is the Hub (launcher and sign-in). */
+export function createAuthStore(client, { location = globalThis.location, history = globalThis.history, hubUrl = DEFAULT_HUB_URL, sessionStore = globalThis.sessionStorage } = {}) {
   return {
     user: null,
     ready: false,
@@ -10,6 +11,17 @@ export function createAuthStore(client, { location = globalThis.location, histor
     password: '',
     error: '',
     busy: false,
+    /* The password form is hidden behind "Use password here" when the Hub sign-in is configured. */
+    passwordOpen: false,
+    hubUrl,
+
+    /* "Sign in with your account" is offered only when this app has an OAuth client id on the Hub. */
+    get ssoEnabled() { return Boolean(client.oauthClientId); },
+    /* Redirects to the Hub's sign-in (the Supabase authorize endpoint), which comes back to auth/callback.html. */
+    async signInWithAccount() {
+      this.error = '';
+      location.assign(await beginSignIn({ supabaseUrl: client.url, clientId: client.oauthClientId, origin: location.origin, storage: sessionStore }));
+    },
 
     /* Roles per app from the access token (`{}` when signed out). Read from the token, so it follows the next refresh. */
     get appAccess() { void this.user; return appAccessOf(client.session?.access_token); },

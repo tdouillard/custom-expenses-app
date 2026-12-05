@@ -45,10 +45,11 @@ export function profileHeaders(method, schema) {
 }
 
 /* Tiny Supabase client: GoTrue email/password auth and PostgREST calls over fetch, with a persisted session.
-   `schema` is the database schema of this app's tables (PostgREST calls only; auth and storage have none). */
+   `schema` is the database schema of this app's tables (PostgREST calls only; auth and storage have none).
+   `oauthClientId` is the public client id of this app on the Hub; sessions obtained through it (`via: 'oauth'`) refresh with it. */
 export class SupabaseClient {
-  constructor({ url, key, schema = 'expenses', storage = globalThis.localStorage, fetchFn = (...a) => globalThis.fetch(...a), now = Date.now }) {
-    Object.assign(this, { url: url.replace(/\/$/, ''), key, schema, storage, fetchFn, now });
+  constructor({ url, key, schema = 'expenses', oauthClientId = '', storage = globalThis.localStorage, fetchFn = (...a) => globalThis.fetch(...a), now = Date.now }) {
+    Object.assign(this, { url: url.replace(/\/$/, ''), key, schema, oauthClientId, storage, fetchFn, now });
     this.session = this.#readSession();
   }
 
@@ -65,14 +66,20 @@ export class SupabaseClient {
     else this.storage.removeItem(SESSION_KEY);
   }
 
-  async #call(path, { method = 'GET', body, token, headers = {} } = {}) {
+  /* `form` sends an application/x-www-form-urlencoded body (the OAuth token endpoint takes that, not JSON). */
+  async #call(path, { method = 'GET', body, form, token, headers = {} } = {}) {
     let res;
     const raw = body instanceof Blob;
     try {
       res = await this.fetchFn(this.url + path, {
         method,
-        headers: { apikey: this.key, 'Content-Type': raw ? body.type : 'application/json', Authorization: 'Bearer ' + (token || this.key), ...headers },
-        body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+        headers: {
+          apikey: this.key,
+          'Content-Type': form ? 'application/x-www-form-urlencoded' : raw ? body.type : 'application/json',
+          Authorization: 'Bearer ' + (token || this.key),
+          ...headers,
+        },
+        body: form ? new URLSearchParams(form).toString() : body === undefined ? undefined : raw ? body : JSON.stringify(body),
       });
     } catch {
       throw new ApiError(t('error.network'));
@@ -86,18 +93,31 @@ export class SupabaseClient {
     return data;
   }
 
-  #storeTokens(data) {
+  /* `via` marks sessions obtained through the Hub (OAuth); password sessions carry no marker. */
+  #storeTokens(data, via) {
     const expiresAt = data.expires_at || Math.floor(this.now() / 1000) + (data.expires_in || 3600);
     this.#writeSession({
       access_token: data.access_token,
       refresh_token: data.refresh_token,
       expires_at: expiresAt,
       user: data.user,
+      ...(via ? { via } : {}),
     });
   }
 
   async signIn(email, password) {
     this.#storeTokens(await this.#call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } }));
+    return this.user;
+  }
+
+  /* Second half of the Hub sign-in: exchanges the authorization code (with the PKCE verifier) for this app's own session. */
+  async exchangeCode({ code, verifier, redirectUri }) {
+    const data = await this.#call('/auth/v1/oauth/token', {
+      method: 'POST',
+      form: { grant_type: 'authorization_code', code, client_id: this.oauthClientId, redirect_uri: redirectUri, code_verifier: verifier },
+    });
+    const user = data.user || await this.#call('/auth/v1/user', { token: data.access_token });
+    this.#storeTokens({ ...data, user }, 'oauth');
     return this.user;
   }
 
@@ -129,11 +149,17 @@ export class SupabaseClient {
     this.#writeSession(null);
   }
 
+  /* OAuth sessions refresh at the OAuth token endpoint with the client id; password sessions at GoTrue's. */
   async refresh() {
     const refreshToken = this.session?.refresh_token;
     if (!refreshToken) throw new ApiError(t('error.sessionExpired'), 401);
+    const via = this.session.via === 'oauth' ? 'oauth' : undefined;
+    const previous = this.session;
     try {
-      this.#storeTokens(await this.#call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: refreshToken } }));
+      const data = via
+        ? await this.#call('/auth/v1/oauth/token', { method: 'POST', form: { grant_type: 'refresh_token', refresh_token: refreshToken, client_id: this.oauthClientId } })
+        : await this.#call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: refreshToken } });
+      this.#storeTokens({ user: previous.user, ...data }, via);
     } catch (e) {
       if (e.status >= 400 && e.status < 500) this.#writeSession(null);
       throw e;

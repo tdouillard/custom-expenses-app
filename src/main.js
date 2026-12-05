@@ -13,6 +13,7 @@ import { accessAdmin } from './components/admin/access.js';
 import { forgotPasswordPage } from './components/forgot-password/forgot-password.js';
 import { noAccessPage } from './components/no-access/no-access.js';
 import { createAuthStore } from './stores/auth.js';
+import { DEFAULT_HUB_URL } from './auth/oauth.js';
 import { createDataStore } from './stores/data.js';
 import { createNavStore } from './stores/nav.js';
 import { paintIcon } from './core/icons.js';
@@ -30,8 +31,8 @@ import { shareDialog } from './components/share-dialog/share-dialog.js';
 import { settleDialog } from './components/settle-dialog/settle-dialog.js';
 
 initTheme();
-const { supabaseUrl, supabaseKey } = window.APP_CONFIG;
-const client = new SupabaseClient({ url: supabaseUrl, key: supabaseKey });
+const { supabaseUrl, supabaseKey, oauthClientId = '', hubUrl } = window.APP_CONFIG;
+const client = new SupabaseClient({ url: supabaseUrl, key: supabaseKey, oauthClientId });
 
 await loadIncludes();
 
@@ -42,7 +43,7 @@ document.addEventListener('alpine:init', () => {
   Alpine.magic('t', () => (key, vars) => { void Alpine.store('i18n').lang; return t(key, vars); });
   Alpine.magic('fmt', () => { void Alpine.store('i18n').lang; return format; });
   Alpine.store('data', createDataStore(new StateRepository(client)));
-  Alpine.store('auth', createAuthStore(client));
+  Alpine.store('auth', createAuthStore(client, { hubUrl: hubUrl || DEFAULT_HUB_URL }));
   Alpine.store('admin', createAdminStore(new AdminRepository(client)));
   Alpine.store('access', createAccessStore(new AccessRepository(client)));
   Alpine.store('nav', createNavStore((name) => Alpine.store('data').isGiftEvent(name)));
