@@ -7,8 +7,9 @@ const SUPABASE = 'https://fake-project.supabase.co';
 const HUB = 'https://hub.tdouillard.fr/';
 const CLIENT_ID = 'expenses-web';
 
-/* Replaces the committed config.js (which has no OAuth client id) with one that enables the Hub sign-in. */
+/* Serves a config.js that enables the Hub sign-in with a test client id (fakeSupabase serves a password-only one otherwise). */
 async function withSso(page) {
+  page.__sso = true;
   await page.route('**/config.js', (route) => route.fulfill({
     contentType: 'text/javascript',
     body: `window.APP_CONFIG = ${JSON.stringify({ supabaseUrl: SUPABASE, supabaseKey: 'pk_test', oauthClientId: CLIENT_ID, hubUrl: HUB })};`,

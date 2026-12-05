@@ -94,6 +94,15 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
     },
   });
 
+  /* The committed config.js enables the Hub sign-in (real OAuth client id). Tests run password-only by default;
+     sso.spec.js marks the page (`page.__sso`) and serves its own config, so this route then falls back to it. */
+  await page.route('**/config.js', async (route) => {
+    if (page.__sso) return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/("oauthClientId":\s*)"[^"]*"/, '$1""');
+    await route.fulfill({ response, body });
+  });
+
   await page.route('**/auth/v1/**', async (route) => {
     const url = route.request().url();
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
