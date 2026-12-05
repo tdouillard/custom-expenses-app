@@ -19,6 +19,10 @@ export const COLLECTIONS = {
     fields: [
       { key: 'name', label: 'field.name', type: 'text', required: true },
       { key: 'date', label: 'field.date', type: 'date' },
+      { key: 'type', label: 'field.type', type: 'choice', options: [
+        { value: 'regular', label: 'events.typeRegular' },
+        { value: 'gifts', label: 'events.typeGifts' },
+      ], hint: 'field.typeHint' },
       { key: 'recipients', label: 'field.recipients', type: 'tags', placeholder: 'field.addPerson' },
     ],
   },

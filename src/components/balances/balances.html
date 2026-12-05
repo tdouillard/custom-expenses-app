@@ -1,21 +1,60 @@
-<section class="card">
-  <h2 x-text="$t('balances.title')"></h2>
-  <p class="muted" x-show="!$store.data.state.members.length" x-text="$t('balances.addMembers')"></p>
-  <div class="balances" id="balances">
-    <template x-for="r in $store.data.balanceRows" :key="r.member">
-      <div class="bal">
-        <b x-text="r.member"></b>
-        <span class="amt" :class="$fmt.signClass(r.balance)" x-text="$fmt.signedEur(r.balance)"></span>
-        <span class="muted" x-text="$t(r.label)"></span>
+<div class="app-head">
+  <div class="app-head__text">
+    <h2 class="pb-view__title" x-text="$t('balances.title')"></h2>
+    <p class="pb-view__sub" x-text="$t('balances.sub')"></p>
+  </div>
+</div>
+
+<div class="toggle-row">
+  <label for="proj-switch-all" class="pb-field"><span x-text="$t('balances.includeUnpaid')"></span><span class="pb-note" x-text="$t('balances.includeUnpaidHint')"></span></label>
+  <button type="button" class="pb-switch" role="switch" id="proj-switch-all" :aria-checked="nav.projected" @click="nav.projected = !nav.projected"></button>
+</div>
+
+<div class="section">
+  <h3 class="pb-section-title" x-text="$t('balances.settleAll')"></h3>
+  <div class="pb-list" x-show="standing.transfers.length">
+    <template x-for="tr in standing.transfers" :key="tr.from + tr.to">
+      <div class="pb-row-btn row-static">
+        <span class="pb-appicon pb-appicon--sm" :style="$row.hue(tr.from)" aria-hidden="true" x-text="$row.initials(tr.from)"></span>
+        <span class="pb-row-btn__main">
+          <span class="pb-row-btn__name" x-text="who(tr.from) + ' → ' + who(tr.to)"></span>
+          <span class="pb-row-btn__meta" x-text="$t('balances.suggested')"></span>
+        </span>
+        <span class="pb-row-btn__v" x-text="$fmt.eur(tr.amount)"></span>
+        <button type="button" class="pb-btn pb-btn--sm row-act" @click="record(tr)" x-text="$t('balances.record')"></button>
       </div>
     </template>
   </div>
-  <h3 x-text="$t('balances.settleUp')"></h3>
-  <ul id="transfers">
-    <template x-for="t in $store.data.transfers" :key="t.from + t.to">
-      <li><b x-text="t.from"></b> → <b x-text="t.to"></b> : <span x-text="$fmt.eur(t.amount)"></span></li>
-    </template>
-    <li class="muted" x-show="!$store.data.transfers.length" x-text="$t('balances.allSettled')"></li>
-  </ul>
-  <p class="hint" x-text="$t('balances.projected')"></p>
-</section>
+  <div class="pb-card pb-card__empty" x-show="!standing.transfers.length" x-text="$t('balances.allSettled')"></div>
+  <p class="pb-note pb-mt-3" x-text="$t('balances.settleAllHint')"></p>
+</div>
+
+<div class="section">
+  <h3 class="pb-section-title" x-text="$t('balances.byPerson')"></h3>
+  <p class="pb-note" x-show="!people.length" x-text="$t('balances.addMembers')"></p>
+  <template x-for="p in people" :key="p.member">
+    <section class="pb-card person-card" :aria-label="p.member">
+      <div class="pb-card__head">
+        <span class="pb-appicon" :style="$row.hue(p.member)" aria-hidden="true" x-text="$row.initials(p.member)"></span>
+        <div class="pb-fill"><div class="pb-card__title pb-truncate" x-text="who(p.member)"></div><div class="pb-card__meta" x-text="$t('balances.overall')"></div></div>
+        <div class="pb-row-btn__side">
+          <span class="pb-row-btn__v big-v" :class="$row.sign(p.balance)" x-text="$fmt.signedEur(p.balance)"></span>
+          <span class="pb-row-btn__c" x-text="$t($row.balanceKey(p.balance))"></span>
+        </div>
+      </div>
+      <div class="pb-list">
+        <template x-for="e in p.events" :key="e.name">
+          <button type="button" class="pb-row-btn pb-row-btn--compact" @click="nav.openEvent(e.name, 'balances')">
+            <span class="pb-row-btn__main"><span class="pb-row-btn__name" x-text="e.name"></span><span class="pb-row-btn__meta" x-text="$fmt.fmtDate(e.date) || $t('common.noDate')"></span></span>
+            <span class="pb-row-btn__side"><span class="pb-row-btn__v" :class="$row.sign(e.balance)" x-text="$fmt.signedEur(e.balance)"></span><span class="pb-row-btn__c" x-text="$t($row.balanceKey(e.balance))"></span></span>
+            <svg class="pb-icon pb-chev" x-icon="chev"></svg>
+          </button>
+        </template>
+        <div class="pb-row-btn pb-row-btn--compact row-static" x-show="p.loose">
+          <span class="pb-row-btn__main"><span class="pb-row-btn__name" x-text="$t('payments.noEventTitle')"></span><span class="pb-row-btn__meta" x-text="$t('payments.count', { count: p.loose })"></span></span>
+          <span class="pb-row-btn__v" x-text="$fmt.signedEur(p.looseValue)"></span>
+        </div>
+      </div>
+    </section>
+  </template>
+</div>

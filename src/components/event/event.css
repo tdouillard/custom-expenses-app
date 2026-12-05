@@ -1,0 +1,18 @@
+/* Gifts board (gift-exchange events) */
+.gift-stats { --pb-cols: 2; margin-bottom: var(--pb-s5); }
+@media (min-width: 900px) { .gift-stats { --pb-cols: 4; } }
+.gift-stats .pb-meter { margin-top: var(--pb-s2); }
+.gift-filter { margin-bottom: var(--pb-s5); max-width: 560px; }
+.gift-board { display: grid; gap: var(--pb-s5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .gift-board { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.gift-card .pb-card__head { padding-block: var(--pb-s4); }
+.gift-row { display: grid; gap: var(--pb-s2); padding-bottom: var(--pb-s3); }
+.gift-row .pb-row-btn { padding-bottom: var(--pb-s1); }
+.gift-row__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pb-s2); padding: 0 var(--pb-s4) 0 calc(var(--pb-s4) + 32px + var(--pb-s3)); }
+.gift-row__status .grow { flex: 1 1 0; }
+.gift-empty { display: grid; justify-items: start; gap: var(--pb-s3); padding: var(--pb-s4); }
+.gift-empty p { color: var(--pb-mute); font-size: var(--pb-fs-sm); }
+.gift-total { display: grid; justify-items: end; gap: 2px; }
+.steps { display: flex; gap: var(--pb-s1); }
+.steps > i { display: block; width: 18px; height: 6px; border-radius: 3px; box-shadow: var(--pb-inset-sm); }
+.steps > i.on { background: var(--pb-accent); box-shadow: none; }

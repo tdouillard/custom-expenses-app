@@ -9,16 +9,20 @@ Site: https://tdouillard.github.io/custom-expenses-app/ (branch `dev`, folder `/
 ![Dashboard](docs/dashboard.png)
 
 **Main features:**
-- 📊 **Balances**: tracks who is owed and who owes, with suggested reimbursements
-- 💸 **Expenses table**: grouped by event, sortable, filterable, with payment and order status
-- 👥 **Reimbursements**: record the transfers that were made
-- 📤 **Sharing**: copy a summary of the dashboard to paste into Signal, WhatsApp, Discord…
+- 🗓️ **Events first**: the home page lists every event with its total, your share, your balance and what is still open
+- 🎁 **Gift exchanges** (Christmas, birthdays): a Gifts board per event shows every recipient, their gifts, paid or not, and the delivery step (To order → Ordered → Received → Given), with one-tap updates
+- ➕ **Quick add**: a short sheet (amount, label, event, date, who paid, split chips); everything else under "More options"
+- 📊 **Balances per event and overall**, with suggested payments you can record in one tap
+- 💸 **Payments** (reimbursements) with a date, an optional event and a note; they can be edited and deleted
+- 🕒 **Activity**: every expense and payment by day, filterable by event and person
+- 📤 **Sharing**: copy a summary to paste into Signal, WhatsApp, Discord…
 - 🔐 **Fine-grained access**: each event can be shared with specific users
-- 🌐 **Languages**: English (default), French and German, switchable from the user menu
+- 🌐 **Languages**: English (default), French and German · 🌓 light and dark themes
 
 ## Structure
 
-- `index.html`: the page, assembles the components (`data-include`).
+- `index.html`: the page, assembles the components (`data-include`) inside the Pebble app shell (side menu on desktop, tab bar on phones).
+- `vendor/pebble/`: CSS of the Pebble design system, copied from `shared-style-lib/pebble/src/css` (copy it again to update it). `styles/base.css` maps the older pages' variables to Pebble tokens.
 - `src/components/<name>/`: one folder per component (`.html`, `.js`, `.css`).
 - `src/core/`: pure logic (calculations, filters, CSV, forms, translation helper `i18n.js`), no DOM.
 - `src/i18n/`: translation dictionaries (`en.js`, `fr.js`, `de.js`). English is the reference; add a language by copying `en.js` and registering it in `src/core/i18n.js`.
@@ -48,6 +52,15 @@ Site: https://tdouillard.github.io/custom-expenses-app/ (branch `dev`, folder `/
 The database password is only used by the local scripts; it is never sent to the browser or committed.
 
 To import existing data (the account must already exist): `npm run db:import -- <email> [state.json]`.
+
+## Upgrading an existing database
+
+This version adds an event **type** (`regular` or `gifts`). Run `npm run db:setup` once before deploying: it adds the `events.type` column (default `regular`). Other changes need no migration:
+
+- Expenses: the former order status becomes a delivery step when loaded (waiting → Ordered, sent → Received, "not needed" → Received for gifts, nothing otherwise) and expenses get an optional date. They are saved in the new shape the next time they change.
+- Payments (settlements) can carry an `event` and a `note`; payments without an event only count in the overall balances.
+
+To turn an event into a gift exchange: **Manage events** → edit the event → Type: *Gift exchange*, and list the people receiving gifts.
 
 ## Shared access and administration
 

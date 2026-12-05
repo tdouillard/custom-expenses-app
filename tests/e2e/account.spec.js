@@ -13,7 +13,7 @@ test('settings page shows every section without console errors', async ({ page }
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await fakeSupabase(page);
   await login(page);
-  await expect(page.locator('.dashboard')).toBeVisible();
+  await expect(page.locator('#page-events')).toBeVisible();
   await openSettings(page);
   await expect(page.locator('#account-security')).toBeVisible();
   await expect(page.locator('#account-preferences')).toBeVisible();

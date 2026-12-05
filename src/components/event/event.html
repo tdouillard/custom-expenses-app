@@ -1,0 +1,49 @@
+<div x-show="ev">
+    <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm app-back" id="back-events" @click="nav.go('events')">
+      <svg class="pb-icon" x-icon="chevleft"></svg><span x-text="$t('events.all')"></span>
+    </button>
+    <div class="app-head">
+      <div class="app-head__text">
+        <h2 class="pb-view__title" x-text="ev?.name"></h2>
+        <p class="pb-view__sub" x-text="($fmt.fmtDate(ev?.date) || $t('common.noDate')) + ' · ' + $t(gift ? 'events.typeGifts' : 'events.typeRegular')"></p>
+      </div>
+      <div class="app-head__actions">
+        <button type="button" class="pb-btn" id="import-btn" @click="importCsv()">
+          <svg class="pb-icon" x-icon="upload"></svg><span x-text="$t('expenses.import')"></span>
+        </button>
+        <button type="button" class="pb-btn" id="add-settlement" @click="recordPayment()">
+          <svg class="pb-icon" x-icon="transfer"></svg><span x-text="$t('settlements.record')"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pb-grid app-stats">
+      <div class="pb-card pb-stat">
+        <span class="pb-stat__val" x-text="$fmt.eur(summary.total)"></span>
+        <span class="pb-stat__cap" x-text="$t('events.total')"></span>
+      </div>
+      <template x-if="me">
+        <div class="pb-card pb-stat">
+          <span class="pb-stat__val" x-text="$fmt.eur(summary.myShare)"></span>
+          <span class="pb-stat__cap" x-text="$t('events.yourShare')"></span>
+        </div>
+      </template>
+      <template x-if="me">
+        <div class="pb-card pb-stat">
+          <span class="pb-stat__val" :class="$row.sign(summary.myBalance)" x-text="$fmt.eur(Math.abs(summary.myBalance))"></span>
+          <span class="pb-stat__cap" x-text="$t(summary.myBalance > 0.004 ? 'you.owedShort' : summary.myBalance < -0.004 ? 'you.oweShort' : 'you.settled')"></span>
+        </div>
+      </template>
+    </div>
+
+    <div class="pb-seg tabs-seg" role="group" :aria-label="$t('tabs.label')">
+      <template x-for="tb in tabs" :key="tb.id">
+        <button type="button" :id="'tab-' + tb.id" :aria-pressed="nav.tab === tb.id" @click="setTab(tb.id)" x-text="tb.label"></button>
+      </template>
+    </div>
+
+    <div x-show="nav.tab === 'gifts'" data-include="src/components/event/gifts.html"></div>
+    <div x-show="nav.tab === 'expenses'" data-include="src/components/event/expenses-tab.html"></div>
+    <div x-show="nav.tab === 'balances'" data-include="src/components/event/balances-tab.html"></div>
+    <div x-show="nav.tab === 'payments'" data-include="src/components/event/payments-tab.html"></div>
+</div>

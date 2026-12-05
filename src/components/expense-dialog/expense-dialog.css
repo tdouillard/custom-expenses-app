@@ -1,3 +1,29 @@
-.new-event { display:grid; gap:.5rem; padding:.7rem; border-radius:16px; box-shadow:var(--inset); }
-.split-row { display:grid; grid-template-columns:auto 1fr 110px; gap:.5rem; align-items:center; margin:.25rem 0; }
-#expense-dlg { width:min(520px, 95vw); overflow-y:auto; }
+/* Bottom sheets (expense, payment): shared form layout */
+.sheet-form { display: block; }
+.sheet-fields { display: grid; gap: var(--pb-s4); }
+.form-2 { display: grid; gap: var(--pb-s4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 480px) { .form-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.amount-input { min-height: 64px; font-family: var(--pb-font-mono); font-size: clamp(24px, 7vw, 32px); }
+.chips-row { display: flex; flex-wrap: wrap; gap: var(--pb-s2); }
+.chips-row .pb-btn .pb-icon { opacity: 0; }
+.chips-row .pb-btn[aria-pressed="true"] .pb-icon { opacity: 1; }
+.split-note { font-size: var(--pb-fs-sm); color: var(--pb-mute); }
+.share-list { display: grid; gap: var(--pb-s2); }
+.share-row { display: flex; align-items: center; gap: var(--pb-s3); }
+.share-row > label { flex: 1 1 0; min-width: 0; font-weight: 600; }
+.share-row > .pb-input { flex: none; width: 128px; font-family: var(--pb-font-mono); }
+.more { border-radius: var(--pb-r2); box-shadow: var(--pb-inset); }
+.more > summary {
+  display: flex; align-items: center; gap: var(--pb-s2); min-height: var(--pb-tap); padding: 0 var(--pb-s4);
+  font-weight: 600; color: var(--pb-accent); cursor: pointer; list-style: none;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary .pb-icon { --pb-icon-size: 18px; transition: transform var(--pb-t-fast) var(--pb-ease-out); }
+.more[open] > summary .pb-icon { transform: rotate(180deg); }
+.more__body { display: grid; gap: var(--pb-s4); padding: 0 var(--pb-s4) var(--pb-s4); }
+.switch-row { display: flex; align-items: center; gap: var(--pb-s3); }
+.switch-row > span { flex: 1 1 0; min-width: 0; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: var(--pb-s3); margin-top: var(--pb-s5); }
+.sheet-actions .pb-btn--primary { flex: 1 1 160px; }
+.sheet-actions .spacer { flex: 1 1 0; }
+.prefill-note { margin-bottom: var(--pb-s4); }

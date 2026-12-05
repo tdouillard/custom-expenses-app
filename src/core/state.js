@@ -1,4 +1,5 @@
 import { norm } from './format.js';
+import { deliveryFromOrder } from './expenses.js';
 
 export const emptyState = () => ({ members: [], events: [], expenses: [], settlements: [], memberUsers: {} });
 
@@ -8,11 +9,16 @@ export function normalizeState(raw) {
   const state = { ...emptyState(), ...(raw || {}) };
   state.members = [...state.members];
   state.memberUsers = { ...state.memberUsers };
-  state.expenses = [...state.expenses];
-  state.settlements = [...state.settlements];
   state.events = state.events.map((ev) => (typeof ev === 'string'
-    ? { name: ev, date: '', recipients: [...new Set(state.expenses.filter((x) => x.event === ev && x.recipient).map((x) => x.recipient))] }
-    : { date: '', recipients: [], ...ev }));
+    ? { name: ev, date: '', type: 'regular', recipients: [...new Set(state.expenses.filter((x) => x.event === ev && x.recipient).map((x) => x.recipient))] }
+    : { date: '', recipients: [], ...ev, type: ev.type === 'gifts' ? 'gifts' : 'regular' }));
+  /* Expenses: optional date, and a delivery step instead of the former order status. */
+  state.expenses = state.expenses.map((x) => {
+    const { order, ...e } = x;
+    return { date: '', ...e, delivery: e.delivery || deliveryFromOrder({ ...e, order }) };
+  });
+  /* Settlements: optional event and note. */
+  state.settlements = state.settlements.map((x) => ({ date: '', event: '', note: '', ...x }));
   return state;
 }
 

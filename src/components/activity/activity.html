@@ -1,0 +1,52 @@
+<div class="app-head">
+  <div class="app-head__text">
+    <h2 class="pb-view__title" x-text="$t('activity.title')"></h2>
+    <p class="pb-view__sub" x-text="$t('activity.sub')"></p>
+  </div>
+</div>
+
+<div class="pb-controls activity-filters">
+  <div>
+    <label class="pb-label" for="f-event" x-text="$t('col.event')"></label>
+    <select class="pb-select" id="f-event" x-model="event">
+      <option value="" x-text="$t('expenses.allEvents')"></option>
+      <template x-for="ev in $store.data.eventsByRecent" :key="ev.name"><option :value="ev.name" :selected="ev.name === event" x-text="ev.name"></option></template>
+    </select>
+  </div>
+  <div>
+    <label class="pb-label" for="f-person" x-text="$t('activity.person')"></label>
+    <select class="pb-select" id="f-person" x-model="person">
+      <option value="" x-text="$t('activity.everyone')"></option>
+      <template x-for="m in $store.data.state.members" :key="m"><option :value="m" :selected="m === person" x-text="m"></option></template>
+    </select>
+  </div>
+</div>
+
+<template x-for="g in groups" :key="g.date">
+  <div>
+    <h3 class="pb-eyebrow date-head" x-text="dayLabel(g.date)"></h3>
+    <div class="pb-list">
+      <template x-for="x in g.items" :key="x.key">
+        <button type="button" class="pb-row-btn" @click="edit(x)"
+                :aria-label="x.kind === 'expense' ? $t('common.editItem', { name: x.item.label }) : $t('payments.editItem', { from: x.item.from, to: x.item.to, amount: $fmt.eur(x.item.amount) })">
+          <span class="pb-appicon pb-appicon--sm" x-show="x.kind === 'expense'" :style="$row.hue(x.item.paidBy)" aria-hidden="true" x-text="$row.initials(x.item.paidBy)"></span>
+          <span class="pb-devicon" x-show="x.kind === 'payment'" aria-hidden="true"><svg class="pb-icon pay-icon" x-icon="transfer"></svg></span>
+          <span class="pb-row-btn__main">
+            <span class="pb-row-btn__name" x-text="x.kind === 'expense' ? x.item.label : x.item.from + ' → ' + x.item.to"></span>
+            <span class="pb-row-btn__meta" x-text="x.kind === 'expense' ? $row.meta(x.item, me, true) : $row.paymentMeta(x.item)"></span>
+          </span>
+          <span class="pb-row-btn__side">
+            <span class="pb-row-btn__v" x-text="$fmt.eur(x.item.amount)"></span>
+            <span class="pb-row-btn__c" x-text="x.kind === 'expense' ? $t('activity.expense') : $t('activity.payment')"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+  </div>
+</template>
+
+<div class="pb-card pb-empty" x-show="!groups.length">
+  <svg class="pb-icon empty-icon" x-icon="activity"></svg>
+  <p x-text="event || person ? $t('activity.noMatch') : $t('activity.empty')"></p>
+  <button type="button" class="pb-btn" x-show="event || person" @click="clear()" x-text="$t('activity.clear')"></button>
+</div>

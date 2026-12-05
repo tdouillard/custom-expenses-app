@@ -1,27 +1,44 @@
 import { locale } from './i18n.js';
 import { eventDate } from './state.js';
 
-export const ORDER = {
-  na: { label: 'order.na', cls: 'b-na' },
-  waiting: { label: 'order.waiting', cls: 'b-warn' },
-  sent: { label: 'order.sent', cls: 'b-ok' },
+/* Delivery of what was bought: 'none' when nothing has to be delivered, then the four gift steps. */
+export const DELIVERY = {
+  none: { label: 'delivery.none', tag: 'flat' },
+  todo: { label: 'delivery.todo', tag: 'warn' },
+  ordered: { label: 'delivery.ordered', tag: 'accent' },
+  received: { label: 'delivery.received', tag: 'ok' },
+  given: { label: 'delivery.given', tag: 'ok' },
 };
-export const ORDER_CYCLE = Object.keys(ORDER);
+export const DELIVERY_ORDER = Object.keys(DELIVERY);
+export const DELIVERY_STEPS = ['todo', 'ordered', 'received', 'given'];
+/* Translation key of the button that moves a gift to the next step. */
+export const NEXT_DELIVERY_LABEL = { todo: 'gifts.markOrdered', ordered: 'gifts.markReceived', received: 'gifts.markGiven' };
 export const PAYMENT = {
-  due: { label: 'payment.due', cls: 'b-bad' },
-  paid: { label: 'payment.paid', cls: 'b-ok' },
+  due: { label: 'payment.due', tag: 'bad' },
+  paid: { label: 'payment.paid', tag: 'ok' },
 };
 
 const toOptions = (map) => Object.entries(map).map(([value, { label }]) => ({ value, label }));
-export const ORDER_OPTIONS = toOptions(ORDER);
+export const DELIVERY_OPTIONS = toOptions(DELIVERY);
 export const PAYMENT_OPTIONS = toOptions(PAYMENT);
 
-export const nextOrder = (order) => ORDER_CYCLE[(ORDER_CYCLE.indexOf(order) + 1) % ORDER_CYCLE.length];
-export const orderInfo = (order) => ORDER[order] || ORDER.na;
+export const deliveryInfo = (delivery) => DELIVERY[delivery] || DELIVERY.none;
 export const paymentInfo = (e) => (e.due ? PAYMENT.due : PAYMENT.paid);
+export const isDelivered = (e) => e.delivery === 'received' || e.delivery === 'given';
+export const awaitingDelivery = (e) => e.delivery === 'todo' || e.delivery === 'ordered';
+/* Position of the gift in the four delivery steps (-1 when it has none). */
+export const deliveryStep = (e) => DELIVERY_STEPS.indexOf(e.delivery);
 
-/* Row status: orange = order pending, else red = unpaid, else green (paid, order sent or not needed). */
-export const rowStatus = (e) => (e.order === 'waiting' ? 'row-warn' : e.due ? 'row-due' : 'row-paid');
+/* Older data stored an order status instead of a delivery step: waiting → ordered, sent → received,
+   "not needed" → received for a gift (it is already in hand), nothing otherwise. */
+export function deliveryFromOrder(e) {
+  if (e.order === 'waiting') return 'ordered';
+  if (e.order === 'sent') return 'received';
+  return e.recipient ? 'received' : 'none';
+}
+
+/* Row status: orange = delivery pending, else red = unpaid, else green. */
+export const rowStatus = (e) => (awaitingDelivery(e) ? 'row-warn' : e.due ? 'row-due' : 'row-paid');
 
 const NO_DATE = '9999-12-31';
 
@@ -30,14 +47,15 @@ const MATCHERS = {
   recipient: (e, v) => e.recipient === v,
   paidBy: (e, v) => e.paidBy === v,
   due: (e, v) => (v === 'due') === !!e.due,
-  order: (e, v) => e.order === v,
+  delivery: (e, v) => (e.delivery || 'none') === v,
+  person: (e, v) => e.paidBy === v || (e.split?.[v] || 0) > 0,
 };
 
 const byText = (a, b) => String(a || '').localeCompare(String(b || ''), locale(), { sensitivity: 'base', numeric: true });
 const byEvent = (state) => (a, b) => (eventDate(state, a.event) || NO_DATE).localeCompare(eventDate(state, b.event) || NO_DATE) || byText(a.event, b.event);
 const count = (e) => Object.values(e.split || {}).filter((v) => v > 0).length;
 
-/* One comparator per sortable column key (see config/expense-columns.js). */
+/* One comparator per sortable key. */
 const SORTERS = {
   label: (a, b) => byText(a.label, b.label),
   event: (a, b, state) => byEvent(state)(a, b),
@@ -47,7 +65,8 @@ const SORTERS = {
   split: (a, b) => count(a) - count(b),
   comment: (a, b) => byText(a.comment, b.comment),
   due: (a, b) => Number(!!b.due) - Number(!!a.due),
-  order: (a, b) => ORDER_CYCLE.indexOf(a.order || 'na') - ORDER_CYCLE.indexOf(b.order || 'na'),
+  delivery: (a, b) => DELIVERY_ORDER.indexOf(a.delivery || 'none') - DELIVERY_ORDER.indexOf(b.delivery || 'none'),
+  date: (a, b) => (a.date || '').localeCompare(b.date || ''),
 };
 const TEXT_KEYS = ['label', 'recipient', 'paidBy', 'comment'];
 

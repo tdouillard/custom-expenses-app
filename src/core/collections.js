@@ -36,19 +36,20 @@ const HANDLERS = {
   },
   events: {
     items: (s) => s.events.map((e) => ({ ...e, recipients: [...e.recipients] })),
-    blank: () => ({ name: '', date: '', recipients: [] }),
+    blank: () => ({ name: '', date: '', type: 'regular', recipients: [] }),
     nameAt: (s, i) => s.events[i].name,
     names: (s) => s.events.map((e) => e.name),
-    usage: (s, name) => s.expenses.filter((e) => e.event === name).length,
-    insert: (s, d) => { s.events.push({ name: d.name, date: d.date || '', recipients: [...d.recipients] }); },
+    usage: (s, name) => s.expenses.filter((e) => e.event === name).length + s.settlements.filter((x) => x.event === name).length,
+    insert: (s, d) => { s.events.push({ name: d.name, date: d.date || '', type: d.type === 'gifts' ? 'gifts' : 'regular', recipients: [...d.recipients] }); },
     update(s, i, d) {
       const ev = s.events[i];
       const old = ev.name;
-      Object.assign(ev, { name: d.name, date: d.date || '', recipients: [...d.recipients] });
+      Object.assign(ev, { name: d.name, date: d.date || '', type: d.type === 'gifts' ? 'gifts' : 'regular', recipients: [...d.recipients] });
       s.expenses.forEach((e) => {
         if (e.event === old) e.event = d.name;
         if (e.event === d.name && e.recipient && !ev.recipients.includes(e.recipient)) e.recipient = '';
       });
+      s.settlements.forEach((x) => { if (x.event === old) x.event = d.name; });
     },
     remove: (s, i) => { s.events.splice(i, 1); },
   },

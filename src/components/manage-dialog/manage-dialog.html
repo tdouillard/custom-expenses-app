@@ -11,6 +11,9 @@
               <template x-if="f.type === 'date'">
                 <span class="muted" x-text="$fmt.fmtDate(row.item[f.key]) || $t('common.noDate')"></span>
               </template>
+                  <template x-if="f.type === 'choice'">
+                <span class="chip" x-text="$t(f.options.find((o) => o.value === row.item[f.key])?.label || '')"></span>
+              </template>
               <template x-if="f.type === 'user'">
                 <span class="chips"><span class="chip" x-show="row.item[f.key]" x-text="$store.data.userLabel(row.item[f.key])"></span></span>
               </template>
@@ -48,6 +51,17 @@
             <label><span x-text="$t(f.label)"></span>
               <input type="date" :name="f.key" x-model="draft[f.key]">
             </label>
+          </template>
+          <template x-if="f.type === 'choice'">
+            <fieldset class="choice-field">
+              <legend x-text="$t(f.label)"></legend>
+              <div class="pb-seg" role="radiogroup">
+                <template x-for="o in f.options" :key="o.value">
+                  <label><input type="radio" :name="f.key" :value="o.value" x-model="draft[f.key]"><span x-text="$t(o.label)"></span></label>
+                </template>
+              </div>
+              <p class="muted" x-show="f.hint" x-text="$t(f.hint)"></p>
+            </fieldset>
           </template>
           <template x-if="f.type === 'user'">
             <label><span x-text="$t(f.label)"></span>

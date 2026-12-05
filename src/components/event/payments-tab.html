@@ -1,0 +1,18 @@
+<div class="pb-list" id="settlements" x-show="payments.length">
+  <template x-for="s in payments" :key="s.id">
+    <button type="button" class="pb-row-btn" :data-payment="s.id" @click="editPayment(s)" :aria-label="$t('payments.editItem', { from: s.from, to: s.to, amount: $fmt.eur(s.amount) })">
+      <span class="pb-devicon" aria-hidden="true"><svg class="pb-icon pay-icon" x-icon="transfer"></svg></span>
+      <span class="pb-row-btn__main">
+        <span class="pb-row-btn__name" x-text="s.from + ' → ' + s.to"></span>
+        <span class="pb-row-btn__meta" x-text="$row.paymentMeta(s, false)"></span>
+      </span>
+      <span class="pb-row-btn__v" x-text="$fmt.eur(s.amount)"></span>
+    </button>
+  </template>
+</div>
+<p class="pb-note pb-mt-3" x-show="payments.length" x-text="$t('payments.looseHint')"></p>
+<div class="pb-card pb-empty" x-show="!payments.length">
+  <svg class="pb-icon empty-icon" x-icon="transfer"></svg>
+  <p x-text="$t('payments.emptyEvent', { name: ev?.name || '' })"></p>
+  <button type="button" class="pb-btn" @click="recordPayment()"><svg class="pb-icon" x-icon="transfer"></svg><span x-text="$t('settlements.record')"></span></button>
+</div>

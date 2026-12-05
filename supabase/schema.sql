@@ -26,6 +26,11 @@ create table if not exists public.events (
   recipients jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
+-- Event type: 'regular', or 'gifts' for a gift exchange (Christmas, birthdays) where every recipient gets gifts.
+alter table public.events add column if not exists type text not null default 'regular';
+do $$ begin
+  alter table public.events add constraint events_type_check check (type in ('regular', 'gifts'));
+exception when duplicate_object then null; end $$;
 
 create table if not exists public.event_access (
   event_id text not null references public.events (id) on delete cascade,
