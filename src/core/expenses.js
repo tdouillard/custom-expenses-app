@@ -30,11 +30,11 @@ export const awaitingDelivery = (e) => e.delivery === 'todo' || e.delivery === '
 export const deliveryStep = (e) => DELIVERY_STEPS.indexOf(e.delivery);
 
 /* Older data stored an order status instead of a delivery step: waiting → ordered, sent → received,
-   "not needed" → received for a gift (it is already in hand), nothing otherwise. */
-export function deliveryFromOrder(e) {
+   "not needed" → todo for a gift in a gift event, none otherwise. */
+export function deliveryFromOrder(e, isGiftEvent = false) {
   if (e.order === 'waiting') return 'ordered';
   if (e.order === 'sent') return 'received';
-  return e.recipient ? 'received' : 'none';
+  return e.recipient && isGiftEvent ? 'todo' : 'none';
 }
 
 /* Row status: orange = delivery pending, else red = unpaid, else green. */

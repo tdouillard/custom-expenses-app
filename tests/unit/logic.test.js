@@ -66,6 +66,10 @@ test('expense helpers', () => {
   const list = [{ amount: 10.1 }, { amount: 20.2 }];
   assert.equal(sumAmounts(list), 30.3);
   assert.equal(deliveryFromOrder({ order: 'waiting' }), 'ordered');
+  assert.equal(deliveryFromOrder({ order: 'sent' }), 'received');
+  assert.equal(deliveryFromOrder({ order: 'na', recipient: 'Rita' }), 'none');
+  assert.equal(deliveryFromOrder({ order: 'na', recipient: 'Rita' }, true), 'todo');
+  assert.equal(deliveryFromOrder({ order: 'na' }, true), 'none');
   const state = { members: ['a'], events: [], settlements: [], expenses: [
     { id: 1, event: 'X', paidBy: 'a', amount: 1, due: false, split: { a: 1 } },
     { id: 2, event: 'Y', paidBy: 'a', amount: 2, due: false, split: { a: 2 } },
@@ -158,7 +162,7 @@ test('state normalisation migrates order status to delivery steps and fills new 
     settlements: [{ id: 's', from: 'a', to: 'b', amount: 1, date: '2024-01-01' }],
   });
   assert.deepEqual(s.events.map((e) => e.type), ['gifts', 'regular', 'anniversary']);
-  assert.deepEqual(s.expenses.map((e) => e.delivery), ['received', 'ordered', 'none']);
+  assert.deepEqual(s.expenses.map((e) => e.delivery), ['todo', 'ordered', 'none']);
   assert.ok(s.expenses.every((e) => !('order' in e) && e.date === ''));
   assert.deepEqual(s.settlements[0], { id: 's', from: 'a', to: 'b', amount: 1, date: '2024-01-01', event: '', note: '' });
 });
