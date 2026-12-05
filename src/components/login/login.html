@@ -1,17 +1,28 @@
 <section class="login-wrap">
-  <form class="card login-card" @submit.prevent="$store.auth.submit()">
+  <div class="card login-card">
     <h1 x-text="'💸 ' + $t('app.title')"></h1>
     <h2 x-text="$t('login.title')"></h2>
-    <label><span x-text="$t('common.email')"></span>
-      <input type="email" name="email" autocomplete="email" required x-model="$store.auth.email">
-    </label>
-    <label><span x-text="$t('common.password')"></span>
-      <input type="password" name="password" required autocomplete="current-password" x-model="$store.auth.password">
-    </label>
-    <div class="form-error" role="alert" x-cloak x-show="$store.auth.error" x-text="$store.auth.error"></div>
-    <button class="primary" type="submit" :disabled="$store.auth.busy" x-text="$t('login.submit')"></button>
-    <a href="#/auth/forgot-password" class="link-button" x-text="$t('auth.forgotPassword')"></a>
-    <label>
+
+    <template x-if="$store.auth.ssoEnabled">
+      <div class="sso">
+        <button class="primary sso-button" type="button" id="sso-sign-in" @click="$store.auth.signInWithAccount()" x-text="$t('sso.signIn')"></button>
+        <button class="link-button" type="button" id="use-password" x-show="!$store.auth.passwordOpen" @click="$store.auth.passwordOpen = true" x-text="$t('sso.usePassword')"></button>
+      </div>
+    </template>
+
+    <form class="login-form" @submit.prevent="$store.auth.submit()" x-show="!$store.auth.ssoEnabled || $store.auth.passwordOpen">
+      <label><span x-text="$t('common.email')"></span>
+        <input type="email" name="email" autocomplete="email" required x-model="$store.auth.email">
+      </label>
+      <label><span x-text="$t('common.password')"></span>
+        <input type="password" name="password" required autocomplete="current-password" x-model="$store.auth.password">
+      </label>
+      <div class="form-error" role="alert" x-cloak x-show="$store.auth.error" x-text="$store.auth.error"></div>
+      <button class="primary" type="submit" :disabled="$store.auth.busy" x-text="$t('login.submit')"></button>
+      <a href="#/auth/forgot-password" class="link-button" x-text="$t('auth.forgotPassword')"></a>
+    </form>
+
+    <label class="login-language">
       <span x-text="$t('language.label')"></span>
       <select name="language" @change="setLanguage($event.target.value)">
         <template x-for="l in $store.i18n.languages" :key="l.code">
@@ -19,5 +30,5 @@
         </template>
       </select>
     </label>
-  </form>
+  </div>
 </section>

@@ -26,6 +26,13 @@
           <span class="muted" x-text="$store.auth.isAdmin ? $t('role.admin') : $t('role.member')"></span>
         </div>
       </div>
+      <a role="menuitem" class="hub-link" id="nav-hub" :href="$store.auth.hubUrl" @click="open = false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span x-text="$t('menu.hub')"></span>
+      </a>
       <label class="profile-language">
         <span x-text="$t('language.label')"></span>
         <select id="language-select" name="language" @change="setLanguage($event.target.value)">

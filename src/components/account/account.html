@@ -156,6 +156,7 @@
           <div>
             <b x-text="$t('account.deleteTitle')"></b>
             <p x-text="$t('account.deleteHint')"></p>
+            <p><a :href="$store.auth.hubUrl" id="delete-hub-link" x-text="$t('sso.deleteEverywhere')"></a></p>
           </div>
           <form class="control" @submit.prevent="deleteAccount()">
             <label><span x-text="$t('account.deleteConfirmLabel', { email: $store.auth.user?.email })"></span>

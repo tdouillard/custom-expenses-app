@@ -4,7 +4,7 @@ import { extname, join, normalize } from 'node:path';
 import { ROOT } from './env.js';
 
 /* Serves only the files GitHub Pages would publish (never .env, scripts, tests...). */
-const PUBLIC = [/^\/index\.html$/, /^\/config\.js$/, /^\/(src|styles|vendor)\//];
+const PUBLIC = [/^\/index\.html$/, /^\/config\.js$/, /^\/auth\/callback\.html$/, /^\/(src|styles|vendor)\//];
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',

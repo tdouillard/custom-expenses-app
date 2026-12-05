@@ -97,3 +97,5 @@
 .profile-menu [role="menuitem"] { display:flex; align-items:center; gap:.6rem; width:100%; text-align:left; border:0; box-shadow:none; background:transparent; color:var(--text); border-radius:10px; padding:.55rem .7rem; cursor:pointer; }
 .profile-menu [role="menuitem"]:hover { background:var(--pb-bg-2); }
 .profile-menu .danger { color:var(--red); }
+.profile-menu a[role="menuitem"] { text-decoration:none; }
+.profile-menu .hub-link svg { width:1.1em; height:1.1em; flex:none; }
