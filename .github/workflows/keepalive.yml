@@ -1,0 +1,62 @@
+name: keepalive
+
+# Free Supabase projects are paused after 7 days without activity.
+# Every 2 days this calls public.keepalive() (supabase/schema.sql), which updates one row.
+# It uses the public URL and publishable key from the committed config.js (the values the website ships),
+# or the SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY repository variables when they are set.
+# A failed run means the project may be paused: GitHub emails the repo owner.
+on:
+  schedule:
+    - cron: "17 6 */2 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # GitHub disables scheduled workflows in public repos after 60 days without commits.
+      # Re-enabling this workflow on each run resets that timer.
+      actions: write
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: config.js
+          sparse-checkout-cone-mode: false
+
+      - name: Read public config
+        if: env.SUPABASE_URL == '' || env.SUPABASE_KEY == ''
+        run: |
+          node -e '
+            const s = require("fs").readFileSync("config.js", "utf8");
+            const c = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+            if (!c.supabaseUrl || !c.supabaseKey) throw new Error("config.js has no supabaseUrl / supabaseKey");
+            require("fs").appendFileSync(process.env.GITHUB_ENV,
+              `SUPABASE_URL=${c.supabaseUrl}\nSUPABASE_KEY=${c.supabaseKey}\n`);
+          '
+
+      - name: Ping Supabase
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-delay 30 --retry-all-errors --max-time 60 \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/keepalive" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
+
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
