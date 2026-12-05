@@ -11,7 +11,7 @@ export function normalizeState(raw) {
   state.memberUsers = { ...state.memberUsers };
   state.events = state.events.map((ev) => (typeof ev === 'string'
     ? { name: ev, date: '', type: 'regular', recipients: [...new Set(state.expenses.filter((x) => x.event === ev && x.recipient).map((x) => x.recipient))] }
-    : { date: '', recipients: [], ...ev, type: ev.type === 'gifts' ? 'gifts' : 'regular' }));
+    : { date: '', recipients: [], ...ev, type: ['gifts', 'anniversary'].includes(ev.type) ? ev.type : 'regular' }));
   /* Expenses: optional date, and a delivery step instead of the former order status. */
   state.expenses = state.expenses.map((x) => {
     const { order, ...e } = x;

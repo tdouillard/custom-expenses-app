@@ -35,6 +35,7 @@ export function createDataStore(repository) {
     },
     event(name) { return this.state.events.find((e) => e.name === name) || null; },
     isGiftEvent(name) { return this.event(name)?.type === 'gifts'; },
+    isAnniversaryEvent(name) { return this.event(name)?.type === 'anniversary'; },
     /* Events, most recent first (undated last). */
     get eventsByRecent() {
       return [...this.state.events].sort((a, b) => (b.date || '0').localeCompare(a.date || '0') || a.name.localeCompare(b.name));
@@ -68,6 +69,7 @@ export function createDataStore(repository) {
         myBalance: me ? (balances[me] ?? 0) : 0,
         unpaid: expenses.filter((e) => e.due).length,
         awaiting: expenses.filter(awaitingDelivery).length,
+        anniversary: this.event(name)?.type === 'anniversary',
         gift,
         gifts: gifts.length,
         delivered: gifts.filter(isDelivered).length,

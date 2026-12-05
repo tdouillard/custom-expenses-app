@@ -1,6 +1,6 @@
 /* Which page is shown. Pages: 'events' (home), 'event' (one event, with tabs), 'balances', 'activity', 'admin', 'account'.
-   Event tabs: 'gifts' (gift-exchange events only), 'expenses', 'balances', 'payments'. */
-export function createNavStore(isGiftEvent) {
+   Event tabs: 'gifts' (gift-exchange events only), 'anniversary', 'expenses', 'balances', 'payments'. */
+export function createNavStore(isGiftEvent, isAnniversaryEvent) {
   return {
     view: 'events',
     event: '',
@@ -22,7 +22,7 @@ export function createNavStore(isGiftEvent) {
     },
     openEvent(name, tab = '') {
       this.event = name;
-      this.tab = tab || (isGiftEvent(name) ? 'gifts' : 'expenses');
+      this.tab = tab || (isGiftEvent(name) ? 'gifts' : isAnniversaryEvent(name) ? 'anniversary' : 'expenses');
       this.giftFilter = 'all';
       this.go('event');
     },

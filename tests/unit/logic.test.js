@@ -8,6 +8,7 @@ import { parseCsv, parseAmount } from '../../src/core/csv.js';
 import { buildShareMessage } from '../../src/core/share.js';
 import { rowStatus, filterExpenses, sumAmounts, deliveryFromOrder } from '../../src/core/expenses.js';
 import { giftBoard, advanceDelivery, markPaid } from '../../src/core/gifts.js';
+import { saveItem } from '../../src/core/collections.js';
 import { addSettlement, updateSettlement, removeSettlement } from '../../src/core/settlements.js';
 import { paidAndShare } from '../../src/core/logic.js';
 import { formFromExpense, submitExpense, isEqualSplit } from '../../src/core/expense-form.js';
@@ -148,7 +149,7 @@ test('balances can be limited to one event; payments count there only when linke
 test('state normalisation migrates order status to delivery steps and fills new fields', () => {
   const s = normalizeState({
     members: ['a'],
-    events: [{ name: 'Noel', date: '', recipients: ['Rita'], type: 'gifts' }, { name: 'Trip', date: '', recipients: [] }],
+    events: [{ name: 'Noel', date: '', recipients: ['Rita'], type: 'gifts' }, { name: 'Trip', date: '', recipients: [] }, { name: 'Wedding', date: '2026-06-10', recipients: [], type: 'anniversary' }],
     expenses: [
       { id: '1', event: 'Noel', recipient: 'Rita', order: 'na', amount: 1, paidBy: 'a', split: { a: 1 } },
       { id: '2', event: 'Trip', recipient: '', order: 'waiting', amount: 1, paidBy: 'a', split: { a: 1 } },
@@ -156,10 +157,17 @@ test('state normalisation migrates order status to delivery steps and fills new 
     ],
     settlements: [{ id: 's', from: 'a', to: 'b', amount: 1, date: '2024-01-01' }],
   });
-  assert.deepEqual(s.events.map((e) => e.type), ['gifts', 'regular']);
+  assert.deepEqual(s.events.map((e) => e.type), ['gifts', 'regular', 'anniversary']);
   assert.deepEqual(s.expenses.map((e) => e.delivery), ['received', 'ordered', 'none']);
   assert.ok(s.expenses.every((e) => !('order' in e) && e.date === ''));
   assert.deepEqual(s.settlements[0], { id: 's', from: 'a', to: 'b', amount: 1, date: '2024-01-01', event: '', note: '' });
+});
+
+test('event collections preserve anniversary type', () => {
+  const s = { members: [], memberUsers: {}, events: [], expenses: [], settlements: [] };
+  assert.deepEqual(saveItem(s, 'events', -1, { name: 'Silver wedding', date: '2026-06-10', type: 'anniversary', recipients: [] }), {});
+  assert.equal(s.events[0].type, 'anniversary');
+  assert.equal(s.events[0].date, '2026-06-10');
 });
 
 test('settlements: date, optional event and note; edit and delete by id', () => {

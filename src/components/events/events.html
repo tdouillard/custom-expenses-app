@@ -40,7 +40,8 @@
       <span class="ev-card__top">
         <span class="pb-appicon pb-appicon--lg" :style="$row.hue(c.name)" aria-hidden="true">
           <template x-if="c.s.gift"><svg class="pb-icon" x-icon="gift"></svg></template>
-          <template x-if="!c.s.gift"><span x-text="$row.initials(c.name)"></span></template>
+          <template x-if="c.s.anniversary"><svg class="pb-icon" x-icon="calendar"></svg></template>
+          <template x-if="!c.s.gift && !c.s.anniversary"><span x-text="$row.initials(c.name)"></span></template>
         </span>
         <span class="pb-fill">
           <span class="ev-card__name pb-truncate" x-text="c.name"></span>

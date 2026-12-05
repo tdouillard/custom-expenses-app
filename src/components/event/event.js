@@ -9,10 +9,12 @@ export const eventPage = () => ({
   get me() { return this.data.memberOf(this.$store.auth.user?.id); },
   get ev() { return this.data.event(this.nav.event); },
   get gift() { return this.ev?.type === 'gifts'; },
+  get anniversary() { return this.ev?.type === 'anniversary'; },
   get summary() { return this.data.eventSummary(this.nav.event, this.me); },
   get tabs() {
     return [
       ...(this.gift ? [{ id: 'gifts', label: t('tabs.gifts') }] : []),
+      ...(this.anniversary ? [{ id: 'anniversary', label: t('tabs.anniversary') }] : []),
       { id: 'expenses', label: t('tabs.expenses', { count: this.expenses.length }) },
       { id: 'balances', label: t('tabs.balances') },
       { id: 'payments', label: t('tabs.payments', { count: this.payments.length }) },
@@ -38,6 +40,7 @@ export const eventPage = () => ({
       if (this.nav.view !== 'event') return;
       if (!this.ev) this.nav.go('events');
       else if (!this.gift && this.nav.tab === 'gifts') this.nav.tab = 'expenses';
+      else if (!this.anniversary && this.nav.tab === 'anniversary') this.nav.tab = 'expenses';
     });
   },
 
