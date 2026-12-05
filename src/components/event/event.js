@@ -1,6 +1,7 @@
 import { advanceDelivery, markPaid } from '../../core/gifts.js';
 import { DELIVERY } from '../../core/expenses.js';
 import { t } from '../../core/i18n.js';
+import { tabsForType } from '../../core/event-tabs.js';
 
 /* One event: Gifts (gift-exchange events), Expenses, Balances and Payments tabs. */
 export const eventPage = () => ({
@@ -12,13 +13,14 @@ export const eventPage = () => ({
   get anniversary() { return this.ev?.type === 'anniversary'; },
   get summary() { return this.data.eventSummary(this.nav.event, this.me); },
   get tabs() {
-    return [
-      ...(this.gift ? [{ id: 'gifts', label: t('tabs.gifts') }] : []),
-      ...(this.anniversary ? [{ id: 'anniversary', label: t('tabs.anniversary') }] : []),
-      { id: 'expenses', label: t('tabs.expenses', { count: this.expenses.length }) },
-      { id: 'balances', label: t('tabs.balances') },
-      { id: 'payments', label: t('tabs.payments', { count: this.payments.length }) },
-    ];
+    const labels = {
+      gifts: t('tabs.gifts'),
+      anniversary: t('tabs.anniversary'),
+      expenses: t('tabs.expenses', { count: this.expenses.length }),
+      balances: t('tabs.balances'),
+      payments: t('tabs.payments', { count: this.payments.length }),
+    };
+    return tabsForType(this.ev?.type).map((id) => ({ id, label: labels[id] }));
   },
   get expenses() { return this.data.expensesOf(this.nav.event); },
   get payments() { return this.data.paymentsOf(this.nav.event); },

@@ -104,3 +104,48 @@ test('delete an expense from its sheet', async ({ page }) => {
   await expect(page.locator('#page-event')).not.toContainText('Hotel');
   await expect.poll(() => db.state.expenses.length).toBe(0);
 });
+
+test('manage events: groups, filter, edit type and recipients, delete with confirmation', async ({ page }) => {
+  const db = await fakeSupabase(page);
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  db.state = {
+    members: ['Alice', 'Bob', 'Rita'],
+    events: [
+      { name: 'Noel', date: day(20), type: 'gifts', recipients: ['Alice', 'Nela'] },
+      { name: 'Old trip', date: day(-30), type: 'regular', recipients: ['Alice'] },
+    ],
+    expenses: [
+      { id: 'g1', label: 'Scarf', event: 'Noel', recipient: 'Alice', paidBy: 'Bob', amount: 40, due: true, delivery: 'todo', split: { Alice: 20, Bob: 20 }, comment: '' },
+      { id: 'x1', label: 'Hotel', event: 'Old trip', paidBy: 'Alice', amount: 10, due: false, order: 'na', split: { Alice: 10 }, comment: '' },
+    ],
+    settlements: [],
+  };
+  page.on('dialog', (d) => d.accept());
+  await login(page);
+  await page.click('#edit-events');
+  await expect(page.locator('#manage-sub')).toContainText('2 event(s) · 1 to review');
+  await expect(page.locator('[data-group=upcoming] [data-event=Noel]')).toContainText('1 gifts to order');
+  await expect(page.locator('[data-group=past] [data-event="Old trip"]')).toContainText('Settled');
+
+  await page.click('#manage-dlg [data-filter=anniversary]');
+  await expect(page.locator('.mg-ev')).toHaveCount(0);
+  await page.click('#manage-dlg [data-filter=all]');
+  await page.fill('input[name=event-search]', 'nela');
+  await expect(page.locator('.mg-ev')).toHaveCount(1);
+  await page.fill('input[name=event-search]', '');
+
+  await page.click('#manage-dlg [data-event=Noel]');
+  await expect(page.locator('#manage-tabs')).toContainText('Gifts');
+  await page.locator('.mg-type', { hasText: 'Anniversary' }).click();
+  await expect(page.locator('#manage-tabs')).toContainText('Overview');
+  await expect(page.locator('#manage-tabs')).not.toContainText('Gifts');
+  await page.click('[data-person=Rita]');
+  await expect(page.locator('#manage-count')).toContainText('3 selected');
+  await page.click('#manage-dlg button[type=submit]');
+  await expect.poll(() => db.state.events.find((e) => e.name === 'Noel')).toEqual(expect.objectContaining({ type: 'anniversary', recipients: ['Alice', 'Nela', 'Rita'] }));
+
+  await page.click('#manage-dlg [data-event=Noel]');
+  await page.click('#manage-delete');
+  await expect.poll(() => db.state.events.map((e) => e.name)).toEqual(['Old trip']);
+  await expect.poll(() => db.state.expenses.map((e) => e.id)).toEqual(['x1']);
+});

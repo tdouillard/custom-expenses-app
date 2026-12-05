@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup v2 – Event management and edition</title>
+<link rel="stylesheet" href="../vendor/pebble/index.css">
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+/* Mockup layout only: dialogs use the app's real classes */
+body{padding:2rem 1rem 4rem}
+.wrap{max-width:1180px;margin:0 auto}
+.wrap h1{margin:0 0 .25rem}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;align-items:start;margin-top:1.5rem}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.cap{margin:0 0 .75rem;font-size:var(--pb-fs-sm);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+dialog.demo{position:static;display:block;width:100%;max-width:none;max-height:none;height:auto;margin:0;padding:0;overflow:visible}
+.tools .pb-seg{width:auto;max-width:100%;flex-wrap:wrap}
+.tools .pb-seg button{white-space:nowrap;flex:none}
+.pad{padding:1.5rem}
+.head{display:flex;align-items:flex-start;gap:.75rem}
+.head h2{margin:0}.grow{flex:1}
+.sub{margin:.15rem 0 0}
+
+/* list */
+.tools{display:grid;gap:.6rem;margin:1rem 0 .25rem}
+.tools .pb-seg{justify-self:start}
+.grp{display:flex;align-items:center;gap:.5rem;margin:1.1rem 0 .5rem;font-size:var(--pb-fs-sm);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.grp b{font-weight:700;padding:0 .5rem;border-radius:999px;box-shadow:var(--inset)}
+.ev{display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .85rem;align-items:center;width:100%;text-align:left;padding:.8rem .9rem;margin-bottom:.6rem;border-radius:var(--pb-r2,14px);height:auto;font-weight:400}
+.ev .pb-appicon{grid-row:span 2;width:2.6rem;height:2.6rem;font-size:1.2rem}
+.ev__name{font-weight:700;font-size:1.02rem}
+.ev__meta{color:var(--muted);font-size:var(--pb-fs-sm)}
+.ev__go{grid-row:span 2;opacity:.5;font-size:1.3rem}
+.ev__status{grid-column:2;display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.15rem}
+.ev__label{font-size:var(--pb-fs-sm);font-weight:600;padding:.05rem .55rem;border-radius:999px;box-shadow:var(--inset)}
+.ev--past{opacity:.9}
+
+/* edit */
+.sec{padding:1.1rem 1.5rem;border-top:1px solid rgba(128,128,160,.18)}
+.sec h3{margin:0 0 .15rem;font-size:1rem;display:flex;gap:.55rem;align-items:center}
+.sec h3 i{font-style:normal;display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;font-size:.75rem;box-shadow:var(--inset);color:var(--pb-accent)}
+.sec>.muted:first-of-type{margin:0 0 .75rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.type{position:relative;display:grid;gap:.2rem;text-align:left;padding:.75rem .75rem .75rem .75rem;border-radius:var(--pb-r2,14px);height:auto;border:2px solid transparent;font-weight:600}
+.type span{font-size:var(--pb-fs-sm);color:var(--muted);font-weight:400}
+.type[aria-pressed="true"]{border-color:var(--pb-accent);box-shadow:var(--inset);color:var(--pb-accent)}
+.type[aria-pressed="true"]::after{content:"✓";position:absolute;top:.4rem;right:.55rem;font-weight:800}
+.tabs-preview{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-top:.75rem;padding:.6rem .75rem;border-radius:var(--pb-r2,14px);box-shadow:var(--inset)}
+.tabs-preview .pb-tag--accent{font-weight:700}
+.people{display:flex;flex-wrap:wrap;gap:.45rem}
+.person{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .8rem;border-radius:999px;height:auto;font-weight:500}
+.person[aria-pressed="true"]{box-shadow:var(--inset);color:var(--pb-accent);font-weight:700}
+.person[aria-pressed="true"]::before{content:"✓"}
+.person[aria-pressed="false"]::before{content:"+";opacity:.6}
+.person--extra{border:1px dashed var(--muted)}
+.people-tools{display:flex;gap:.6rem;align-items:center;margin-top:.75rem}
+.people-tools input{flex:1}
+.count{margin-left:auto;font-weight:700}
+.foot{display:flex;gap:.6rem;align-items:center;padding:1rem 1.5rem;border-top:1px solid rgba(128,128,160,.18);background:var(--pb-bg)}
+.danger-zone{display:flex;align-items:center;gap:1rem;padding:1rem 1.5rem;border-top:1px solid rgba(128,128,160,.18)}
+.danger-zone p{margin:0}
+</style>
+</head>
+<body class="pb-page">
+<div class="wrap">
+  <header>
+    <h1>Event management and edition · v2</h1>
+    <p class="muted">Clearer: status on each event, whole row clickable, numbered sections, what each type adds, people as toggles, delete kept apart.</p>
+  </header>
+
+  <div class="cols">
+    <!-- 1. LIST -->
+    <section>
+      <p class="cap">1 · Events list</p>
+      <dialog class="demo" open>
+        <div class="pad">
+          <div class="head">
+            <div class="grow"><h2>Events</h2><p class="muted sub">4 events · 1 needs attention</p></div>
+            <button class="primary" type="button">+ Add event</button>
+          </div>
+
+          <div class="tools">
+            <input type="search" placeholder="Search by event or person">
+            <div class="pb-seg" role="group" aria-label="Show">
+              <button type="button" aria-pressed="true">All</button>
+              <button type="button" aria-pressed="false">Gift exchanges</button>
+              <button type="button" aria-pressed="false">Anniversaries</button>
+            </div>
+          </div>
+
+          <p class="grp">Upcoming <b>1</b></p>
+          <button class="ev" type="button">
+            <span class="pb-appicon" aria-hidden="true">🎁</span>
+            <span class="ev__name">Noel</span>
+            <span class="ev__go" aria-hidden="true">›</span>
+            <span class="ev__meta">25 Dec 2026 · in 20 days · 6 people</span>
+            <span class="ev__status">
+              <span class="ev__label">Gift exchange</span>
+              <span class="pb-tag pb-tag--warn">2 gifts to order</span>
+              <span class="pb-tag pb-tag--bad">1 unpaid</span>
+            </span>
+          </button>
+
+          <p class="grp">Past <b>3</b></p>
+          <button class="ev ev--past" type="button">
+            <span class="pb-appicon" aria-hidden="true">🎂</span>
+            <span class="ev__name">Anniversaire Rita</span><span class="ev__go" aria-hidden="true">›</span>
+            <span class="ev__meta">15 Dec 2026 · 1 person</span>
+            <span class="ev__status"><span class="ev__label">Anniversary</span><span class="pb-tag pb-tag--ok">Settled</span></span>
+          </button>
+          <button class="ev ev--past" type="button">
+            <span class="pb-appicon" aria-hidden="true">🗓️</span>
+            <span class="ev__name">40ans</span><span class="ev__go" aria-hidden="true">›</span>
+            <span class="ev__meta">18 Oct 2026 · 1 person</span>
+            <span class="ev__status"><span class="ev__label">Regular</span><span class="pb-tag pb-tag--bad">1 unpaid</span></span>
+          </button>
+          <button class="ev ev--past" type="button">
+            <span class="pb-appicon" aria-hidden="true">🎂</span>
+            <span class="ev__name">Anniversaire Loic</span><span class="ev__go" aria-hidden="true">›</span>
+            <span class="ev__meta">29 Sep 2026 · 1 person</span>
+            <span class="ev__status"><span class="ev__label">Regular</span><span class="pb-tag pb-tag--ok">Settled</span></span>
+          </button>
+        </div>
+        <div class="foot"><span class="grow"></span><button class="primary" type="button">Close</button></div>
+      </dialog>
+    </section>
+
+    <!-- 2. EDIT -->
+    <section>
+      <p class="cap">2 · Edit event</p>
+      <dialog class="demo" open>
+        <form onsubmit="return false">
+          <div class="pad">
+            <div class="head">
+              <div class="grow"><h2>Edit « Noel »</h2><p class="muted sub">12 expenses · 7 gifts · 2 payments</p></div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <h3><i>1</i> Basics</h3>
+            <p class="muted">Name and date of the event.</p>
+            <div class="row2">
+              <div class="field"><label><span>Name</span><input value="Noel"></label></div>
+              <div class="field"><label><span>Date</span><input type="date" value="2026-12-25"></label></div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <h3><i>2</i> Type</h3>
+            <p class="muted">Choose what this event is. It decides which tabs appear.</p>
+            <div class="types">
+              <button class="type" type="button" aria-pressed="false">🗓️ Regular<span>Plain shared expenses.</span></button>
+              <button class="type" type="button" aria-pressed="true">🎁 Gift exchange<span>Who gets what, paid, delivered.</span></button>
+              <button class="type" type="button" aria-pressed="false">🎂 Anniversary<span>One overview of the plan.</span></button>
+            </div>
+            <div class="tabs-preview" aria-live="polite">
+              <span class="muted">Tabs shown:</span>
+              <span class="pb-tag pb-tag--accent">🎁 Gifts</span><span class="pb-tag">Expenses</span><span class="pb-tag">Balances</span><span class="pb-tag">Payments</span>
+            </div>
+            <p class="muted" style="margin-top:.5rem">Changing the type never deletes anything.</p>
+          </div>
+
+          <div class="sec">
+            <h3><i>3</i> Gift recipients <span class="count">6 selected</span></h3>
+            <p class="muted">Tap a member to add or remove them. Each recipient gets a card on the Gifts board.</p>
+            <div class="people">
+              <button class="person" type="button" aria-pressed="true">Parents</button>
+              <button class="person" type="button" aria-pressed="true">Etienne</button>
+              <button class="person" type="button" aria-pressed="true">Maxence</button>
+              <button class="person" type="button" aria-pressed="true">Thomas</button>
+              <button class="person" type="button" aria-pressed="true">Janine</button>
+              <button class="person person--extra" type="button" aria-pressed="true">Nela</button>
+              <button class="person" type="button" aria-pressed="false">Loic</button>
+              <button class="person" type="button" aria-pressed="false">Rita</button>
+            </div>
+            <div class="people-tools">
+              <input placeholder="Someone who is not a member…"><button type="button">Add</button>
+              <button type="button" class="link">Select all</button>
+            </div>
+            <p class="muted" style="margin-top:.5rem">Dashed = not a member, only a name. Removing someone who already has gifts keeps those gifts under “Not on the list”.</p>
+          </div>
+
+          <div class="foot">
+            <span class="muted grow">Unsaved changes</span>
+            <button type="button">Back</button>
+            <button class="primary" type="submit">Save</button>
+          </div>
+
+          <div class="danger-zone">
+            <p class="grow"><b>Delete this event</b><br><span class="muted">Also deletes its 12 expenses and 2 payments. Can't be undone.</span></p>
+            <button type="button" class="danger">Delete…</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+  </div>
+</div>
+</body>
+</html>
