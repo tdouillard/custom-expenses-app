@@ -1,0 +1,39 @@
+name: shared deps
+
+# Keeps the shared git dependencies (shared-style-lib) current.
+# - On a shared-deps-release dispatch (sent by shared-style-lib on a tag), a schedule
+#   (Mondays 06:00 UTC) or a manual run: update the dependency within its semver range,
+#   run `npm run vendor` and `npm test`, and merge a PR if anything changed.
+# - On push to main and on pull requests: fail if a shared dependency is behind.
+# Needs the SHARED_DEPS_TOKEN secret.
+on:
+  repository_dispatch:
+    types: [shared-deps-release]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+  push:
+    branches: [dev]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  update:
+    if: contains(fromJSON('["repository_dispatch","workflow_dispatch","schedule"]'), github.event_name)
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: tdouillard/hub/.github/workflows/shared-deps-update.yml@main
+    with:
+      node-version: '22'
+    secrets:
+      token: ${{ secrets.SHARED_DEPS_TOKEN }}
+
+  check:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: tdouillard/hub/.github/workflows/shared-deps-check.yml@main
+    with:
+      node-version: '22'
