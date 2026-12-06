@@ -2,19 +2,17 @@ import * as format from './core/format.js';
 import { t } from './core/i18n.js';
 import { loadIncludes, loadScript } from './core/include.js';
 import { initDropdowns } from '../vendor/pebble/dropdown.js';
-import { SupabaseClient } from './services/supabase.js';
+import { SupabaseClient, createAuth, DEFAULT_HUB_URL } from '../vendor/hub-kit/index.js';
+import { APP_ID } from './core/access.js';
 import { StateRepository } from './services/repository.js';
 import { AdminRepository } from './services/admin.js';
 import { AccessRepository, createAccessStore } from './services/access.js';
 import { createAdminStore } from './stores/admin.js';
 import { createI18nStore } from './stores/i18n.js';
-import { accountPage } from './components/account/account.js';
 import { adminPage } from './components/admin/admin.js';
 import { accessAdmin } from './components/admin/access.js';
-import { forgotPasswordPage } from './components/forgot-password/forgot-password.js';
 import { noAccessPage } from './components/no-access/no-access.js';
 import { createAuthStore } from './stores/auth.js';
-import { DEFAULT_HUB_URL } from './auth/oauth.js';
 import { createDataStore } from './stores/data.js';
 import { createNavStore } from './stores/nav.js';
 import { paintIcon } from './core/icons.js';
@@ -32,8 +30,10 @@ import { shareDialog } from './components/share-dialog/share-dialog.js';
 import { settleDialog } from './components/settle-dialog/settle-dialog.js';
 
 initTheme();
-const { supabaseUrl, supabaseKey, oauthClientId = '', hubUrl } = window.APP_CONFIG;
-const client = new SupabaseClient({ url: supabaseUrl, key: supabaseKey, oauthClientId });
+const { supabaseUrl, supabaseKey, oauthClientId = '', hubUrl, storageKey, oauthStorageKey } = window.APP_CONFIG;
+/* The session is the Hub kit's (sign-in through the Hub, see config.js); the tables are in the `expenses` schema. */
+const client = new SupabaseClient({ url: supabaseUrl, key: supabaseKey, schema: 'expenses', oauthClientId, storageKey });
+const auth = createAuth(client, { hubUrl: hubUrl || DEFAULT_HUB_URL, appId: APP_ID, oauthStorageKey });
 
 await loadIncludes();
 
@@ -47,7 +47,7 @@ document.addEventListener('alpine:init', () => {
   Alpine.magic('t', () => (key, vars) => { void Alpine.store('i18n').lang; return t(key, vars); });
   Alpine.magic('fmt', () => { void Alpine.store('i18n').lang; return format; });
   Alpine.store('data', createDataStore(new StateRepository(client)));
-  Alpine.store('auth', createAuthStore(client, { hubUrl: hubUrl || DEFAULT_HUB_URL }));
+  Alpine.store('auth', createAuthStore(auth, client));
   /* A failed token refresh drops the client's session: the auth store then signs the user out of the page. */
   Alpine.store('data').onRequestError = () => Alpine.store('auth').checkSession();
   Alpine.store('admin', createAdminStore(new AdminRepository(client)));
@@ -65,7 +65,7 @@ document.addEventListener('alpine:init', () => {
   });
   /* Shared helpers for expense / payment rows ($row.tags(e), $row.initials(name)…). */
   Alpine.magic('row', () => rowHelpers);
-  Object.entries({ accountPage, forgotPasswordPage, noAccessPage, adminPage, accessAdmin, appShell, activityPage, balancesPage, eventPage, eventsPage, expenseDialog, importDialog, manageDialog, shareDialog, settleDialog })
+  Object.entries({ noAccessPage, adminPage, accessAdmin, appShell, activityPage, balancesPage, eventPage, eventsPage, expenseDialog, importDialog, manageDialog, shareDialog, settleDialog })
     .forEach(([name, factory]) => Alpine.data(name, factory));
 });
 

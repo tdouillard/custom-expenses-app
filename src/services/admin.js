@@ -21,8 +21,6 @@ export class AdminRepository {
     return { users, events: events.map((e) => ({ ...e, expenseCount: counts[e.id] || 0 })), access };
   }
 
-  createUser(email, password) { return this.client.createUser(email, password); }
-
   setName(userId, name) {
     return this.client.rest(`/profiles?id=eq.${userId}`, { method: 'PATCH', schema: 'public', headers: { Prefer: 'return=minimal' }, body: { name } });
   }

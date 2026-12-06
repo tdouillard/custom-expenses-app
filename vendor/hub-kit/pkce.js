@@ -1,13 +1,13 @@
-/* PKCE (RFC 7636, method S256) helpers for the OAuth sign-in through the Hub. Randomness and hashing are injectable for tests. */
+/* PKCE (RFC 7636, method S256) for the Hub sign-in. Randomness and hashing are injectable for tests. */
 
-/* Base64url without padding (RFC 4648 §5), as PKCE requires. */
+/* Base64url without padding (RFC 4648 section 5), as PKCE requires. */
 export function base64url(bytes) {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/* 64 random bytes give an 86-character verifier (RFC 7636 accepts 43 to 128). */
+/* 64 random bytes give an 86-character verifier (RFC 7636 accepts 43 to 128 characters). */
 export function createVerifier(random = globalThis.crypto) {
   return base64url(random.getRandomValues(new Uint8Array(64)));
 }

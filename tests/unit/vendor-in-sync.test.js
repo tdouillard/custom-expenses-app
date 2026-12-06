@@ -19,3 +19,19 @@ test('vendor/pebble is the copy of the installed shared style package (run `npm 
   const stale = files.filter(([from, to]) => !existsSync(to) || text(from) !== text(to)).map(([, to]) => to.slice(ROOT.length + 1));
   assert.deepEqual(stale, []);
 });
+
+/* vendor/hub-kit is a copy of the Hub kit (the `hub` dependency, kit/ folder), and auth/callback.html is its ready-made callback page.
+   Refresh both with `npm run vendor` after updating the dependency. */
+const KIT = join(ROOT, 'node_modules', 'hub', 'kit');
+const KIT_OUT = join(ROOT, 'vendor', 'hub-kit');
+const listFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
+  ? listFiles(join(dir, entry.name)).map((f) => join(entry.name, f))
+  : [entry.name]));
+
+test('vendor/hub-kit and auth/callback.html are the copies of the installed Hub kit (run `npm run vendor` after updating it)', { skip: !existsSync(KIT) && 'hub is not installed' }, () => {
+  const wanted = listFiles(KIT);
+  const stale = wanted.filter((f) => !existsSync(join(KIT_OUT, f)) || text(join(KIT, f)) !== text(join(KIT_OUT, f)));
+  assert.deepEqual(stale.map((f) => join('vendor', 'hub-kit', f)), []);
+  assert.deepEqual(listFiles(KIT_OUT).filter((f) => !wanted.includes(f)), [], 'no file of an older kit is left in vendor/hub-kit');
+  assert.equal(text(join(KIT, 'callback.html')), text(join(ROOT, 'auth', 'callback.html')));
+});

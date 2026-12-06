@@ -1,127 +1,160 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuthStore } from '../../src/stores/auth.js';
-import { OAUTH_KEY } from '../../src/auth/oauth.js';
+import { SupabaseClient } from '../../vendor/hub-kit/client.js';
+import { createAuth } from '../../vendor/hub-kit/auth.js';
 
+/* The store runs on the real Hub kit (client and auth); only the browser (storage, fetch, location) is faked. */
 const HUB = 'https://hub.example/';
+const STORAGE_KEY = 'expenses.hub-session';
+const OAUTH_STORAGE_KEY = 'expenses.oauth';
+const NOW = 1_000_000_000; // ms; the session expires well after it
 
-function setup({ href = '/', user = null, oauthClientId = 'expenses-web', accessToken = async () => 'tok', random } = {}) {
-  const url = new URL(href, 'https://app.example');
-  const calls = { assign: [], replace: [], replaceState: [] };
-  const location = {
-    origin: url.origin, pathname: url.pathname, search: url.search, hash: url.hash,
-    assign: (u) => calls.assign.push(u), replace: (u) => calls.replace.push(u),
+const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const tokenWith = (appAccess, extra = {}) => `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ sub: 'u1', app_access: appAccess, ...extra })}.sig`;
+
+const memory = (initial = {}) => {
+  const m = new Map(Object.entries(initial));
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), has: (k) => m.has(k) };
+};
+
+const json = (status, body) => ({ ok: status < 400, status, text: async () => JSON.stringify(body) });
+
+function setup({ appAccess = { expenses: 'member' }, oauthClientId = 'client-expenses', fetchReply, signedIn = true, sessionStorage = memory() } = {}) {
+  const session = signedIn ? {
+    access_token: tokenWith(appAccess),
+    refresh_token: 'refresh-1',
+    expires_at: NOW / 1000 + 3600,
+    user: { id: 'u1', email: 'ana@example.com', user_metadata: { username: 'ana' } },
+    via: 'oauth',
+  } : null;
+  const storage = memory(session ? { [STORAGE_KEY]: JSON.stringify(session) } : {});
+  const requests = [];
+  const fetchFn = async (url, opts) => {
+    requests.push({ url, opts });
+    return fetchReply ? fetchReply(url, opts) : json(500, { message: 'unexpected call' });
   };
-  const history = { replaceState: (...a) => calls.replaceState.push(a) };
-  const store = new Map();
-  const sessionStore = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
-  const listeners = {};
-  const win = { addEventListener: (name, fn) => { listeners[name] = fn; } };
-  const client = { url: 'https://p.supabase.co', oauthClientId, user, session: user ? { access_token: 't' } : null, consumeHashSession: async () => false, accessToken };
-  const auth = createAuthStore(client, { location, history, hubUrl: HUB, sessionStore, win });
-  return { auth, client, calls, sessionStore, listeners, location };
+  const client = new SupabaseClient({
+    url: 'https://p.supabase.co', key: 'pk', schema: 'expenses', oauthClientId, storageKey: STORAGE_KEY, storage, fetchFn, now: () => NOW,
+  });
+  const location = {
+    origin: 'https://app.example', pathname: '/', search: '', hash: '', href: 'https://app.example/',
+    assign(url) { this.href = url; },
+  };
+  const auth = createAuth(client, { hubUrl: HUB, appId: 'expenses', location, sessionStore: sessionStorage, oauthStorageKey: OAUTH_STORAGE_KEY });
+  const store = createAuthStore(auth, client);
+  return { store, auth, client, storage, sessionStorage, requests, location };
 }
 
-test('signed out with the Hub configured: the redirect replaces the history entry (no back-button trap)', async () => {
-  const { auth, calls } = setup();
-  await auth.init();
-  assert.equal(calls.replace.length, 1);
-  assert.equal(calls.assign.length, 0);
-  assert.match(calls.replace[0], /\/auth\/v1\/oauth\/authorize\?/);
-  assert.equal(auth.ready, false); // the splash stays up while the browser leaves
+test('hasAccess comes from the token: the app listed in app_access, with its role', async () => {
+  const member = setup({ appAccess: { expenses: 'member' } });
+  await member.store.init();
+  assert.equal(member.store.hasAccess, true);
+  assert.equal(member.store.isAdmin, false);
+
+  const admin = setup({ appAccess: { expenses: 'admin', platform: 'admin' } });
+  await admin.store.init();
+  assert.equal(admin.store.isAdmin, true);
+  assert.equal(admin.store.isPlatformAdmin, true);
 });
 
-test('the explicit button uses assign', async () => {
-  const { auth, calls } = setup({ href: '/?password' });
-  await auth.signInWithAccount();
-  assert.equal(calls.assign.length, 1);
-  assert.equal(calls.replace.length, 0);
+test('a signed-in user whose token does not list the app has no access (the no-access page)', async () => {
+  const { store } = setup({ appAccess: { library: 'member' } });
+  await store.init();
+  assert.equal(store.user.email, 'ana@example.com');
+  assert.equal(store.hasAccess, false);
+  assert.equal(store.isAdmin, false);
 });
 
-test('a failing redirect shows the error and the password form instead of staying on the splash', async () => {
-  const { auth, calls, sessionStore } = setup();
-  sessionStore.setItem = () => { throw new Error('storage is full'); };
-  await auth.init();
-  assert.equal(auth.ready, true);
-  assert.equal(auth.error, 'storage is full');
-  assert.equal(auth.passwordOpen, true);
-  assert.equal(calls.replace.length + calls.assign.length, 0);
+test('init renews the token once, so access granted since the last visit shows', async () => {
+  const fresh = tokenWith({ expenses: 'admin' });
+  const { store, requests } = setup({
+    appAccess: { library: 'member' },
+    fetchReply: () => json(200, { access_token: fresh, refresh_token: 'refresh-2', expires_in: 3600 }),
+  });
+  await store.init();
+  const refreshes = requests.filter((r) => r.url.endsWith('/auth/v1/oauth/token'));
+  assert.equal(refreshes.length, 1);
+  assert.match(refreshes[0].opts.body, /grant_type=refresh_token/);
+  assert.match(refreshes[0].opts.body, /client_id=client-expenses/);
+  assert.equal(store.hasAccess, true);
+  assert.equal(store.isAdmin, true);
+  assert.equal(store.ready, true);
 });
 
-test('?password opens the password form directly and does not redirect', async () => {
-  const { auth, calls } = setup({ href: '/?password' });
-  await auth.init();
-  assert.equal(auth.ready, true);
-  assert.equal(auth.passwordOpen, true);
-  assert.equal(calls.replace.length, 0);
+test('init keeps the session when the renewal fails on the network', async () => {
+  const { store, client } = setup({
+    fetchReply: () => { throw new TypeError('offline'); },
+  });
+  await store.init();
+  assert.equal(store.user.email, 'ana@example.com');
+  assert.ok(client.user);
 });
 
-test('without an OAuth client id there is no redirect and the form is not behind a button', async () => {
-  const { auth, calls } = setup({ oauthClientId: '' });
-  await auth.init();
-  assert.equal(auth.ready, true);
-  assert.equal(auth.ssoEnabled, false);
-  assert.equal(calls.replace.length, 0);
+test('init drops the session when the Hub refuses the renewal (the login page then shows)', async () => {
+  const { store, client } = setup({
+    fetchReply: () => json(400, { error: 'invalid_grant', error_description: 'Refresh token revoked' }),
+  });
+  await store.init();
+  assert.equal(store.user, null);
+  assert.equal(client.user, null);
+  assert.equal(store.ready, true);
 });
 
-test('an error in the URL fragment (expired email link) is shown, not skipped to the Hub', async () => {
-  const { auth, calls } = setup({ href: '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired' });
-  await auth.init();
-  assert.equal(calls.replace.length, 0);
-  assert.equal(auth.ready, true);
-  assert.equal(auth.passwordOpen, true);
-  assert.match(auth.error, /Email link is invalid or has expired/);
-  assert.equal(calls.replaceState.length, 1); // the fragment is cleared so a reload goes to the Hub again
+test('signed out: the login page offers the Hub sign-in, which sends the browser to the Hub authorize endpoint', async () => {
+  const { store, location, sessionStorage } = setup({ signedIn: false });
+  await store.init();
+  assert.equal(store.user, null);
+  assert.equal(store.ssoEnabled, true);
+  await store.signIn();
+  assert.match(location.href, /^https:\/\/p\.supabase\.co\/auth\/v1\/oauth\/authorize\?/);
+  const params = new URL(location.href).searchParams;
+  assert.equal(params.get('client_id'), 'client-expenses');
+  assert.equal(params.get('redirect_uri'), 'https://app.example/auth/callback.html');
+  assert.equal(params.get('code_challenge_method'), 'S256');
+  const pending = JSON.parse(sessionStorage.getItem(OAUTH_STORAGE_KEY));
+  assert.equal(pending.returnTo, '/');
+  assert.equal(store.error, '');
 });
 
-test('password reset links still skip the Hub', async () => {
-  const { auth, calls } = setup({ href: '/#/auth/reset-password' });
-  await auth.init();
-  assert.equal(calls.replace.length, 0);
-  assert.equal(auth.ready, true);
+test('sign-in without an OAuth client id shows an error and does not navigate', async () => {
+  const { store, location } = setup({ signedIn: false, oauthClientId: '' });
+  await store.init();
+  await store.signIn();
+  assert.equal(location.href, 'https://app.example/');
+  assert.match(store.error, /OAuth client id/);
 });
 
-test('a deep link (path, query and hash) is kept as the page to come back to', async () => {
-  const { auth, sessionStore } = setup({ href: '/?event=Noel&tab=gifts#/e/12' });
-  await auth.init();
-  assert.equal(JSON.parse(sessionStore.getItem(OAUTH_KEY)).returnTo, '/?event=Noel&tab=gifts#/e/12');
+test('sign-out ends the session here and sends the browser to the Hub sign-out page, never to the Hub home', async () => {
+  const { store, client, location } = setup({
+    fetchReply: () => json(204, null),
+  });
+  await store.init();
+  await store.signOut();
+  assert.equal(client.user, null);
+  assert.equal(store.user, null);
+  assert.ok(location.href.startsWith(`${HUB}signout/?return=`), location.href);
+  assert.notEqual(location.href, HUB);
+  /* After the Hub's sign-out page and its sign-in card, the Hub returns to this app's sign-in (and then to the start page). */
+  const back = new URL(decodeURIComponent(location.href.split('?return=')[1]));
+  assert.equal(back.origin, 'https://p.supabase.co');
+  assert.equal(back.pathname, '/auth/v1/oauth/authorize');
+  assert.equal(back.searchParams.get('redirect_uri'), 'https://app.example/auth/callback.html');
 });
 
-test('the return path drops ?password and auth fragments', () => {
-  assert.equal(setup({ href: '/?password&x=1' }).auth.returnPath(), '/?x=1');
-  assert.equal(setup({ href: '/#/auth/reset-password' }).auth.returnPath(), '/');
-  assert.equal(setup({ href: '/#access_token=a&refresh_token=b' }).auth.returnPath(), '/');
+test('checkSession: a session the kit dropped signs the page out', async () => {
+  const { store, client } = setup();
+  await store.init();
+  assert.equal(store.user.email, 'ana@example.com');
+  store.checkSession();
+  assert.equal(store.user.email, 'ana@example.com');
+  client.forgetSession();
+  store.checkSession();
+  assert.equal(store.user, null);
 });
 
-test('back/forward cache restore of the frozen splash shows the login page, without a new redirect', async () => {
-  const { auth, calls, listeners } = setup({ href: '/?password' });
-  auth.ready = false;
-  await auth.init();
-  auth.ready = false;
-  listeners.pageshow({ persisted: false });
-  assert.equal(auth.ready, false);
-  listeners.pageshow({ persisted: true });
-  assert.equal(auth.ready, true);
-  assert.equal(calls.replace.length + calls.assign.length, 0);
-});
-
-test('checkSession: a dropped client session signs the page out and sends it to the Hub', async () => {
-  const { auth, client, calls } = setup({ user: { id: 'u1' } });
-  await auth.init();
-  assert.equal(auth.user.id, 'u1');
-  await auth.checkSession();
-  assert.equal(auth.user.id, 'u1'); // the client still has its session: nothing happens
-  client.user = null;
-  await auth.checkSession();
-  assert.equal(auth.user, null);
-  assert.equal(calls.replace.length, 1);
-});
-
-test('checkSession without the Hub shows the login form with a message', async () => {
-  const { auth, client } = setup({ user: { id: 'u1' }, oauthClientId: '' });
-  await auth.init();
-  client.user = null;
-  await auth.checkSession();
-  assert.equal(auth.user, null);
-  assert.equal(auth.error, 'Session expired.');
+test('the account page is the Hub account page, returning to the app start', async () => {
+  const { store } = setup();
+  await store.init();
+  assert.equal(store.accountUrl(), `${HUB}account?return=%2F`);
 });

@@ -7,7 +7,6 @@
       <p class="hint" x-text="$t('admin.subtitle')"></p>
     </div>
     <span class="spacer"></span>
-    <button class="primary" type="button" id="admin-add-user" @click="openAddUser()" x-text="$t('admin.addUserButton')"></button>
   </div>
   <div class="form-error" role="alert" x-cloak x-show="formError" x-text="formError"></div>
 
@@ -240,34 +239,6 @@
   </aside>
 
   <dialog x-ref="dlg" id="admin-dlg">
-    <template x-if="dialogKind === 'user'">
-      <form @submit.prevent="addUser()">
-        <h2 x-text="$t('admin.addUser')"></h2>
-        <label><span x-text="$t('common.email')"></span>
-          <input type="email" name="user-email" required x-model="newUser.email">
-        </label>
-        <label><span x-text="$t('common.password')"></span>
-          <input type="password" name="user-password" autocomplete="new-password" required x-model="newUser.password">
-        </label>
-        <label><span x-text="$t('admin.displayNameOptional')"></span>
-          <input name="user-name" x-model="newUser.name">
-        </label>
-        <label><span x-text="$t('admin.col.linkedMember')"></span>
-          <select name="user-member" x-model="newUser.member">
-            <option value="" x-text="$t('admin.noLinkedMember')"></option>
-            <template x-for="m in memberOptions(null)" :key="m">
-              <option :value="m" :selected="m === newUser.member" x-text="m"></option>
-            </template>
-          </select>
-        </label>
-        <p class="hint" x-text="$t('admin.memberReplaceHint')"></p>
-        <div class="form-error" role="alert" x-show="error" x-text="error"></div>
-        <menu>
-          <button type="button" @click="closeDialog()" x-text="$t('common.cancel')"></button>
-          <button class="primary" type="submit" x-text="$t('common.plusAdd')"></button>
-        </menu>
-      </form>
-    </template>
     <template x-if="dialogKind === 'event'">
       <form @submit.prevent="saveEvent()">
         <h2 x-text="eventForm.isNew ? $t('admin.newEventTitle') : $t('admin.editEvent')"></h2>

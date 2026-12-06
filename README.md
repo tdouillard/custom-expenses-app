@@ -49,14 +49,16 @@ The app shares one Supabase project with other apps. The platform owns identity 
 
 ## Sign-in
 
-Signed-out visitors go straight to the **Hub** (OAuth with PKCE) when `EXPENSES_OAUTH_CLIENT_ID` is set in `.env`, then return to the page they asked for. Signing out sends you to the Hub (the Hub session stays open); without the Hub, it shows the login page.
+Sign-in goes through the **Hub** (OAuth with PKCE, with the Hub kit). Signed-out visitors see *Sign in with your account*; it sends them to the Hub and brings them back to the page they asked for. Signing out ends the session here, then the browser goes to the Hub's sign-out page, shows the Hub sign-in card, and comes back here after sign-in. It never goes to the Hub home.
 
-- **Password form**: open `/?password`. Without a client id it is the only sign-in.
+Accounts, passwords, photos, language on the account and sign-out everywhere are managed on the Hub's account page (the *Settings* item of the user menu). The app only reads its access from the token.
+
+- `EXPENSES_OAUTH_CLIENT_ID` in `.env` is this app's client id on the Hub. It is required: without it nobody can sign in.
 - **Redirect URIs** to register on the Hub client: `https://expenses.tdouillard.fr/auth/callback.html` and `http://localhost:3003/auth/callback.html`.
-- Accounts are created in Supabase (Authentication → Users). Disable *Allow new users to sign up* to block sign-ups through the API.
-- Add the site URL as *Site URL* and *Redirect URL* in Supabase → Authentication → URL Configuration.
+- **Hub kit**: `vendor/hub-kit/` is a copy of the `kit/` folder of the Hub repository (release `kit-v0.2.0`). `npm install` fetches the `hub` package and `npm run vendor` copies it, with `auth/callback.html` (the kit's callback page). Commit both after an update. Access is `app_access.expenses` in the token.
+- Supabase: add the site URL as *Site URL* and *Redirect URL* (Authentication → URL Configuration), and disable *Allow new users to sign up* to block sign-ups through the API.
 
-Code is in `src/auth/` and `src/stores/auth.js`: S256 verifier and `state` in `sessionStorage` until the callback, `state` checked before anything is sent, OAuth sessions refreshed with the client id, same-site return paths only.
+Code: `src/stores/auth.js` (the sign-in state the components use) and `src/core/access.js`.
 
 ## Project layout
 
@@ -65,7 +67,8 @@ Code is in `src/auth/` and `src/stores/auth.js`: S256 verifier and `state` in `s
 | `index.html` | page shell, assembles components with `data-include` |
 | `src/components/<name>/` | one folder per component (`.html`, `.js`, `.css`) |
 | `src/core/` | pure logic: balances, gifts, visibility, CSV, i18n (no DOM) |
-| `src/stores/`, `src/services/` | Alpine stores, Supabase client and repository |
+| `src/stores/`, `src/services/` | Alpine stores, repository (data calls through the Hub kit client) |
+| `vendor/hub-kit/`, `auth/callback.html` | Hub kit (sign-in, session, access) and its callback page, copied by `npm run vendor` |
 | `src/i18n/` | `en.js` (reference), `fr.js`, `de.js` |
 | `vendor/pebble/` | Pebble design system CSS |
 | `supabase/schema.sql` | tables, RLS, functions; idempotent |

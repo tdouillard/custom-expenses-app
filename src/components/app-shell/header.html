@@ -41,7 +41,7 @@
           </template>
         </select>
       </label>
-      <button role="menuitem" id="nav-settings" @click="$store.nav.go('account'); open = false" x-text="$t('menu.settings')"></button>
+      <a role="menuitem" id="nav-settings" class="hub-link" :href="$store.auth.accountUrl()" @click="open = false" x-text="$t('menu.settings')"></a>
       <button role="menuitem" id="sign-out" class="danger" @click="open = false; $store.auth.signOut()" x-text="$t('menu.signOut')"></button>
       <p class="muted sign-out-hint" x-text="$t('signOut.hubHint')"></p>
     </div>

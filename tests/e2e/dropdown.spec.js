@@ -62,7 +62,7 @@ test('options Alpine renders later still appear, and a model change from code up
 });
 
 test('the language select on the sign-in page is a dropdown and changes the language', async ({ page }) => {
-  await fakeSupabase(page);
+  await fakeSupabase(page, { signedIn: false });
   await page.goto('/');
   const select = page.locator('select[name=language]').first();
   const button = select.locator('xpath=following-sibling::button[contains(@class,"pb-dropdown")][1]');

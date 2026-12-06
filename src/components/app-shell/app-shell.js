@@ -4,16 +4,9 @@ import * as format from '../../core/format.js';
 
 /* Root component: loads the user's data once signed in and clears it on sign-out. */
 export const appShell = () => ({
-  page: 'login', // 'login' | 'forgot-password'
   theme: document.documentElement.dataset.theme || 'light',
 
   init() {
-    const updatePage = () => {
-      this.page = location.hash.includes('forgot') ? 'forgot-password' : 'login';
-    };
-    updatePage();
-    window.addEventListener('hashchange', updatePage);
-
     const start = () => {
       const saved = this.$store.auth.meta.language;
       if (saved) this.$store.i18n.set(saved);
@@ -37,7 +30,7 @@ export const appShell = () => ({
   pageTitle() {
     const nav = this.$store.nav;
     if (nav.view === 'event') return nav.event;
-    return t({ events: 'nav.events', balances: 'nav.balances', activity: 'nav.activity', admin: 'nav.admin', account: 'account.title' }[nav.view] || 'app.title');
+    return t({ events: 'nav.events', balances: 'nav.balances', activity: 'nav.activity', admin: 'nav.admin' }[nav.view] || 'app.title');
   },
 
   /* "You're owed €12" under the title, or the app name when the account is not linked to a member. */
@@ -56,14 +49,9 @@ export const appShell = () => ({
     this.$dispatch('open-expense', { event: nav.view === 'event' ? nav.event : '' });
   },
 
-  /* Language chosen in the user menu or on the sign-in page: applied at once and saved to the account when signed in. */
-  async setLanguage(code) {
+  /* Language chosen in the user menu or on the sign-in page: applied at once, on this device. The account's language is
+     set on the Hub. */
+  setLanguage(code) {
     this.$store.i18n.set(code);
-    if (!this.$store.auth.user) return;
-    try {
-      await this.$store.auth.saveProfile({ username: this.$store.auth.meta.username || '', language: code });
-    } catch (e) {
-      this.$store.data.error = t('language.saveError', { message: e.message });
-    }
   },
 });

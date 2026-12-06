@@ -14,7 +14,7 @@ const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url
 /* Unsigned token: the app only reads its payload (the database enforces access). */
 export const fakeToken = (payload) => `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}.fake`;
 
-export async function fakeSupabase(page, { admin = false, platform = false, access = { expenses: admin ? 'admin' : 'member', ...(platform ? { platform: 'admin' } : {}) }, user = { id: 'u1', email: 'me@example.com' }, shared = null } = {}) {
+export async function fakeSupabase(page, { admin = false, platform = false, access = { expenses: admin ? 'admin' : 'member', ...(platform ? { platform: 'admin' } : {}) }, user = { id: 'u1', email: 'me@example.com' }, shared = null, signedIn = true } = {}) {
   const t = shared || { members: [], events: [], expenses: [], settlements: [], event_access: [] };
   const db = { saves: 0, requests: [], calls: [] };
   const session = {
@@ -23,6 +23,14 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
     expires_in: 3600,
     user,
   };
+  /* The Hub kit's session (sign-in through the Hub, see vendor/hub-kit/client.js), kept in localStorage of this origin.
+     Seeded once per tab: after a sign-out the page stays signed out on reload. */
+  const hubSession = { access_token: session.access_token, refresh_token: 'ref', expires_at: Math.floor(Date.now() / 1000) + 3600, user, via: 'oauth' };
+  await page.addInitScript(({ value }) => {
+    if (sessionStorage.getItem('e2e.seeded')) return;
+    sessionStorage.setItem('e2e.seeded', '1');
+    if (value) localStorage.setItem('expenses.hub-session', JSON.stringify(value));
+  }, { value: signedIn ? hubSession : null });
   let seq = 0;
 
   const access_ = {
@@ -137,27 +145,13 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
     },
   });
 
-  /* The committed config.js enables the Hub sign-in (real OAuth client id). Tests run password-only by default;
-     sso.spec.js marks the page (`page.__sso`) and serves its own config, so this route then falls back to it. */
-  await page.route('**/config.js', async (route) => {
-    if (page.__sso) return route.fallback();
-    const response = await route.fetch();
-    const body = (await response.text()).replace(/("oauthClientId":\s*)"[^"]*"/, '$1""');
-    await route.fulfill({ response, body });
-  });
-
+  /* The Hub kit's token renewal (form body, at the OAuth token endpoint) returns the same session; the user endpoint returns
+     the user; logout is accepted. The authorize endpoint is a navigation to the Hub: tests intercept it themselves. */
   await page.route('**/auth/v1/**', async (route) => {
     const url = route.request().url();
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    if (url.includes('/token')) {
-      const body = route.request().postDataJSON();
-      if (body.password === 'wrongpass') return json(400, { error_code: 'invalid_credentials' });
-      return json(200, session);
-    }
-    if (route.request().method() === 'PUT') {
-      const body = route.request().postDataJSON();
-      return json(200, { ...user, user_metadata: { ...user.user_metadata, ...body.data } });
-    }
+    if (url.includes('/oauth/token')) return json(200, session);
+    if (url.includes('/auth/v1/user')) return json(200, user);
     return json(204, null);
   });
 
@@ -215,9 +209,7 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
   return db;
 }
 
+/* Opens the app. The session is already in place (see fakeSupabase), so there is no sign-in form to fill. */
 export async function login(page) {
   await page.goto('/');
-  await page.fill('input[name=email]', 'me@example.com');
-  await page.fill('input[name=password]', 'secret123');
-  await page.click('button[type=submit]');
 }

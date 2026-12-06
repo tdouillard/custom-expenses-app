@@ -3,5 +3,8 @@ window.APP_CONFIG = {
   "supabaseUrl": "https://mjmgvomutmbvrkipszlv.supabase.co",
   "supabaseKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qbWd2b211dG1idnJraXBzemx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MTgxMjcsImV4cCI6MjEwOTE5NDEyN30.meGuBkjuAMx0v0bogTmJ7KThp_fQC6Uy2nUkWhZUEJM",
   "oauthClientId": "9e97b93f-a13d-415f-ae77-7f6ffbe2ea42",
-  "hubUrl": "https://hub.tdouillard.fr/"
+  "hubUrl": "https://hub.tdouillard.fr/",
+  "kitUrl": "../vendor/hub-kit/index.js",
+  "storageKey": "expenses.hub-session",
+  "oauthStorageKey": "expenses.oauth"
 };

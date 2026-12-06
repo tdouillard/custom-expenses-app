@@ -18,8 +18,8 @@ export function loadEnv(file = join(ROOT, '.env')) {
 
 export const DEFAULT_HUB_URL = 'https://hub.tdouillard.fr/';
 
-/* Browser-safe values only: project URL, publishable key, and the optional OAuth client id of the Hub sign-in
-   (empty = password form only). Client ids are public; the secret key never goes here. */
+/* Browser-safe values only: project URL, publishable key, and the OAuth client id of this app on the Hub (the sign-in).
+   Client ids are public; the secret key never goes here. */
 export function publicConfig(env = loadEnv()) {
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || env.STRIPE_PUBLISHABLE_KEY;

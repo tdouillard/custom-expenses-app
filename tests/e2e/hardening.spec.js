@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fakeSupabase, login } from './fake-supabase.js';
+import { fakeSupabase, fakeToken, login } from './fake-supabase.js';
 
 const HUB = 'https://hub.tdouillard.fr/';
 
@@ -90,7 +90,7 @@ test('members are managed by administrators only: no button, and the database re
   await expect(page.locator('#page-events')).toBeVisible();
   await expect(page.locator('#edit-members')).toBeHidden();
   const status = await page.evaluate(async () => {
-    const session = JSON.parse(localStorage.getItem('expenses.session'));
+    const session = JSON.parse(localStorage.getItem('expenses.hub-session'));
     const res = await fetch(`${window.APP_CONFIG.supabaseUrl}/rest/v1/members?name=eq.Ben`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: window.APP_CONFIG.supabaseKey, 'content-profile': 'expenses' },
@@ -133,12 +133,12 @@ test('a linked account sees no banner; a payment between two other members warns
   await expect(page.locator('#settle-hidden')).toBeHidden();
 });
 
-test('the no-access page links to the Hub and to the password form, and says the Hub session stays open', async ({ page }) => {
+test('the no-access page links to the Hub and says the Hub session stays open', async ({ page }) => {
   await fakeSupabase(page, { access: { library: 'member' } });
   await login(page);
   await expect(page.getByRole('heading', { name: 'No access to Expenses' })).toBeVisible();
   await expect(page.locator('#no-access-hub')).toHaveAttribute('href', HUB);
-  await expect(page.locator('#no-access-password')).toHaveAttribute('href', '/?password');
+  await expect(page.locator('#no-access-password')).toHaveCount(0);
   await expect(page.locator('.no-access-card')).toContainText('Your Hub session stays open.');
 });
 
@@ -149,16 +149,26 @@ test('the user menu says the Hub session stays open after signing out', async ({
   await expect(page.locator('.profile-menu .sign-out-hint')).toHaveText('Your Hub session stays open.');
 });
 
-test('a session that cannot be refreshed signs the page out instead of showing a user with an empty app', async ({ page }) => {
+test('a session the Hub refuses to renew signs the page out to the login page, instead of an app with no data', async ({ page }) => {
   await fakeSupabase(page);
-  await page.route('**/rest/v1/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'JWT expired' }) }));
-  await page.route('**/auth/v1/token**', (route) => (route.request().url().includes('refresh_token')
-    ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 'refresh_token_not_found' }) })
-    : route.fallback()));
+  await page.route('**/auth/v1/oauth/token**', (route) => route.fulfill({
+    status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'invalid_grant', error_description: 'Refresh token revoked' }),
+  }));
   await login(page);
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await expect(page.locator('.login-form .form-error')).toContainText('Session expired');
-  expect(await page.evaluate(() => localStorage.getItem('expenses.session'))).toBeNull();
+  await expect(page.locator('#sso-sign-in')).toBeVisible();
+  await expect(page.locator('.pb-app')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('expenses.hub-session'))).toBeNull();
+});
+
+test('a session renewed on load shows access granted since the last visit', async ({ page }) => {
+  await fakeSupabase(page, { access: { library: 'member' } });
+  await page.route('**/auth/v1/oauth/token**', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ access_token: fakeToken({ sub: 'u1', app_access: { expenses: 'member' } }), refresh_token: 'ref', expires_in: 3600 }),
+  }));
+  await login(page);
+  await expect(page.locator('.pb-app')).toBeVisible();
+  await expect(page.locator('#no-access-sign-out')).toBeHidden();
 });
 
 test('the "partial view" note: always for a member, for an administrator only when some expenses are hidden', async ({ browser }, testInfo) => {

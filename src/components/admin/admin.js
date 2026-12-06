@@ -7,7 +7,6 @@ import { accessKey, countChanges, sortUsers } from '../../core/admin-draft.js';
 const PAGE = 10;
 const SHOWN_PEOPLE = 5;
 const PALETTES = ['#4f8cff,#2dd4ff', '#f5b84b,#ff6b8a', '#3ddc97,#2dd4ff', '#b07cff,#ff6b8a', '#2dd4ff,#4f8cff'];
-const blankUser = () => ({ email: '', password: '', name: '', member: '' });
 
 const pageOf = (list, page) => {
   const pages = Math.max(1, Math.ceil(list.length / PAGE));
@@ -38,8 +37,7 @@ export const adminPage = () => ({
   picker: null,
   pickerQuery: '',
   drawerId: null,
-  dialogKind: 'user',
-  newUser: blankUser(),
+  dialogKind: 'event',
   eventForm: { id: '', name: '', date: '', isNew: true },
   seq: 0,
 
@@ -176,19 +174,6 @@ export const adminPage = () => ({
     this.closePicker();
   },
 
-  openAddUser() {
-    this.dialogKind = 'user';
-    this.newUser = blankUser();
-    this.openDialog();
-  },
-  addUser() {
-    const u = { ...this.newUser, email: this.newUser.email.trim(), name: this.newUser.name.trim() };
-    if (!/^\S+@\S+\.\S+$/.test(u.email)) { this.error = this.$t('admin.errEmail'); return; }
-    if (u.password.length < 6) { this.error = this.$t('admin.errPassword'); return; }
-    if (this.draftUsers.some((x) => norm(x.email) === norm(u.email))) { this.error = this.$t('admin.errUserExists'); return; }
-    this.draft.newUsers.push({ ...u, id: `new-${++this.seq}`, is_admin: false, isNew: true });
-    this.closeDialog();
-  },
 
   openNewEvent() {
     this.dialogKind = 'event';
@@ -238,15 +223,13 @@ export const adminPage = () => ({
     if (d.removed.length && !confirm(question)) return;
 
     this.saving = true;
-    const created = {};
-    const realId = (u) => created[u.id] || u.id;
+    const realId = (u) => u.id;
     const nameOf = (u) => u.name.trim() || u.member || admin.users.find((x) => x.id === u.id)?.name || (u.isNew ? u.email.split('@')[0] : '');
     const result = await admin.run(async (r) => {
       for (const ev of d.events) {
         const old = admin.events.find((e) => e.id === ev.id);
         if (!old || old.name !== ev.name.trim() || (old.date || '') !== ev.date) await r.saveEvent({ ...ev, name: ev.name.trim() });
       }
-      for (const u of d.newUsers) created[u.id] = await r.createUser(u.email, u.password);
       for (const u of this.draftUsers) {
         const old = admin.users.find((x) => x.id === u.id);
         const name = nameOf(u);

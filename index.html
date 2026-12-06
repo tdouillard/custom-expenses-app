@@ -12,9 +12,7 @@
 <body class="pb-page" x-data="appShell">
   <p class="splash" x-show="!$store.auth.ready" x-text="$t('app.loading')"></p>
 
-  <div x-cloak x-show="$store.auth.ready && !$store.auth.user && page === 'login'" data-include="src/components/login/login.html"></div>
-
-  <div x-cloak x-show="$store.auth.ready && !$store.auth.user && page === 'forgot-password'" data-include="src/components/forgot-password/forgot-password.html" x-data="forgotPasswordPage()"></div>
+  <div x-cloak x-show="$store.auth.ready && !$store.auth.user" data-include="src/components/login/login.html"></div>
 
   <div x-cloak x-show="$store.auth.user && !$store.auth.hasAccess" data-include="src/components/no-access/no-access.html" x-data="noAccessPage"></div>
 
@@ -33,8 +31,6 @@
 
       <div class="admin-page" x-cloak x-show="$store.auth.isAdmin && $store.nav.view === 'admin'"
            data-include="src/components/admin/admin.html" x-data="adminPage"></div>
-      <div class="account-page" x-cloak x-show="$store.nav.view === 'account'"
-           data-include="src/components/account/account.html" x-data="accountPage"></div>
     </main>
   </div>
 

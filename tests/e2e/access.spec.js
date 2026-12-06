@@ -16,8 +16,9 @@ test('a user without expenses in app_access sees the no-access page, and no data
   await expect(page.locator('.pb-app')).toBeHidden();
   expect(db.requests.filter((r) => ['events', 'expenses', 'members', 'settlements'].includes(r.table))).toEqual([]);
 
-  await page.click('#no-access-sign-out');
-  await expect(page.locator('input[name=email]')).toBeVisible();
+  await page.route('https://hub.tdouillard.fr/**', (route) => route.fulfill({ status: 204, body: '' }));
+  await page.click('#no-access-sign-out', { noWaitAfter: true });
+  await expect(page.locator('#sso-sign-in')).toBeVisible();
 });
 
 test('a member does not see the administration page', async ({ page }) => {
