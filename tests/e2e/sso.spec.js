@@ -150,9 +150,12 @@ test('access denied by the Hub shows the no-access message and stores no session
   expect(await page.evaluate(() => localStorage.getItem('expenses.session'))).toBeNull();
 });
 
-test('with the Hub configured, signing out shows the login page instead of redirecting back', async ({ page }) => {
+test('with the Hub configured, signing out goes to the Hub, not back through its sign-in', async ({ page }) => {
   await withSso(page);
   await fakeSupabase(page);
+  const authorize = [];
+  await page.route(`${SUPABASE}/auth/v1/oauth/authorize**`, (route) => { authorize.push(route.request().url()); return route.fulfill({ status: 204, body: '' }); });
+  await page.route(`${HUB}**`, (route) => route.fulfill({ contentType: 'text/html', body: '<title>Hub</title>' }));
   await page.goto('/?password');
   await page.fill('input[name=email]', 'me@example.com');
   await page.fill('input[name=password]', 'secret123');
@@ -160,8 +163,9 @@ test('with the Hub configured, signing out shows the login page instead of redir
   await expect(page.locator('#page-events')).toBeVisible();
   await page.click('#profile-btn');
   await page.click('#sign-out');
-  await expect(page.locator('#sso-sign-in')).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/');
+  await page.waitForURL(HUB);
+  expect(authorize).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('expenses.session'))).toBeNull();
 });
 
 test('the Hub is the first entry of the user menu, with the same link when no OAuth client id is set', async ({ page }) => {

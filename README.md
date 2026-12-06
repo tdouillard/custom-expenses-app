@@ -49,7 +49,7 @@ The app shares one Supabase project with other apps. The platform owns identity 
 
 ## Sign-in
 
-Signed-out visitors go straight to the **Hub** (OAuth with PKCE) when `EXPENSES_OAUTH_CLIENT_ID` is set in `.env`, then return to the page they asked for. Signing out shows the login page; the Hub session stays open.
+Signed-out visitors go straight to the **Hub** (OAuth with PKCE) when `EXPENSES_OAUTH_CLIENT_ID` is set in `.env`, then return to the page they asked for. Signing out sends you to the Hub (the Hub session stays open); without the Hub, it shows the login page.
 
 - **Password form**: open `/?password`. Without a client id it is the only sign-in.
 - **Redirect URIs** to register on the Hub client: `https://expenses.tdouillard.fr/auth/callback.html` and `http://localhost:3003/auth/callback.html`.
