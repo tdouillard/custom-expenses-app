@@ -50,10 +50,20 @@ test('with an OAuth client id the login page is skipped; ?password still shows i
   await page.goto('/?password');
   await expect(page.locator('#sso-sign-in')).toBeVisible();
   await expect(page.locator('#sso-sign-in')).toHaveText('Sign in with your account');
+  // `?password` opens the password form directly
+  await expect(page.locator('input[name=password]')).toBeVisible();
+  await expect(page.locator('#use-password')).toBeHidden();
+  await expect(page.locator('.login-form button[type=submit]')).toBeVisible();
+});
+
+test('the Hub login page without ?password still hides the form behind "Use password here"', async ({ page }) => {
+  await withSso(page);
+  await fakeSupabase(page);
+  await page.goto('/#/auth');
+  await expect(page.locator('#sso-sign-in')).toBeVisible();
   await expect(page.locator('input[name=password]')).toBeHidden();
   await page.click('#use-password');
   await expect(page.locator('input[name=password]')).toBeVisible();
-  await expect(page.locator('.login-form button[type=submit]')).toBeVisible();
 });
 
 test('the Hub button sends the browser to the authorize endpoint with PKCE and keeps the verifier for the callback', async ({ page, baseURL }) => {
@@ -121,7 +131,8 @@ test('a callback with a state it did not start is refused and no code is exchang
   await page.goto('/auth/callback.html?code=x&state=forged');
   await expect(page.locator('#sso-text')).toContainText('no longer valid');
   await expect(page.locator('#sso-link')).toHaveText('Back to Expenses');
-  await expect(page.locator('#sso-link')).toHaveAttribute('href', '/');
+  await expect(page.locator('#sso-text')).not.toContainText('sign-in page');
+  await expect(page.locator('#sso-link')).toHaveAttribute('href', '/?password');
   expect(exchanges).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('expenses.session'))).toBeNull();
 });
@@ -143,7 +154,6 @@ test('with the Hub configured, signing out shows the login page instead of redir
   await withSso(page);
   await fakeSupabase(page);
   await page.goto('/?password');
-  await page.click('#use-password');
   await page.fill('input[name=email]', 'me@example.com');
   await page.fill('input[name=password]', 'secret123');
   await page.click('button[type=submit]');
@@ -172,4 +182,48 @@ test('the account page links to the Hub for deleting the account everywhere, and
   await expect(page.locator('#delete-hub-link')).toHaveText('You can also delete your account everywhere from the Hub');
   await expect(page.locator('#delete-hub-link')).toHaveAttribute('href', HUB);
   await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+});
+
+test('an error in the link fragment (expired email link) shows the login page with the message instead of redirecting', async ({ page }) => {
+  await withSso(page);
+  await fakeSupabase(page);
+  const authorizes = [];
+  page.on('request', (r) => r.url().startsWith(`${SUPABASE}/auth/v1/oauth/authorize`) && authorizes.push(r.url()));
+  await page.goto('/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+  await expect(page.locator('#sso-sign-in')).toBeVisible();
+  await expect(page.locator('.login-form .form-error')).toContainText('Email link is invalid or has expired');
+  await expect(page.locator('input[name=password]')).toBeVisible();
+  expect(authorizes).toEqual([]);
+});
+
+test('when the automatic redirect cannot start, the login page shows the error and the password form', async ({ page }) => {
+  await withSso(page);
+  await fakeSupabase(page);
+  await page.addInitScript(() => { crypto.subtle.digest = () => Promise.reject(new Error('crypto unavailable')); });
+  await page.goto('/');
+  await expect(page.locator('.login-form .form-error')).toContainText('crypto unavailable');
+  await expect(page.locator('input[name=password]')).toBeVisible();
+});
+
+test('a deep link survives the Hub round trip: the pending sign-in keeps path, query and hash, and the callback restores it', async ({ page }) => {
+  await withSso(page);
+  await fakeSupabase(page);
+  await page.route(`${SUPABASE}/auth/v1/oauth/authorize**`, (route) => route.fulfill({ status: 204, body: '' }));
+  const request = page.waitForRequest((r) => r.url().startsWith(`${SUPABASE}/auth/v1/oauth/authorize`));
+  await page.goto('/?event=Noel&tab=gifts#/e/12').catch(() => {});
+  const authorize = new URL((await request).url());
+  const pending = JSON.parse(await page.evaluate(() => sessionStorage.getItem('expenses.oauth')));
+  expect(pending.returnTo).toBe('/?event=Noel&tab=gifts#/e/12');
+
+  await page.route(`${SUPABASE}/auth/v1/oauth/token`, (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      access_token: fakeToken({ sub: 'u1', email: 'me@example.com', role: 'authenticated', app_access: { expenses: 'member' } }),
+      refresh_token: 'r', expires_in: 900, user: { id: 'u1', email: 'me@example.com' },
+    }),
+  }));
+  await page.goto(`/auth/callback.html?code=c&state=${authorize.searchParams.get('state')}`);
+  await expect(page.locator('#page-events')).toBeVisible();
+  const url = new URL(page.url());
+  expect([url.pathname, url.search, url.hash]).toEqual(['/', '?event=Noel&tab=gifts', '#/e/12']);
 });

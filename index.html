@@ -23,6 +23,8 @@
 
     <main class="pb-main" id="main">
       <p class="pb-alert pb-alert--bad app-banner" role="alert" x-cloak x-show="$store.data.error" x-text="$store.data.error"></p>
+      <p class="pb-alert pb-alert--info app-banner" id="unlinked-banner" role="status" x-cloak x-show="$store.data.loaded && !me"
+         x-text="$t($store.auth.isAdmin ? 'link.bannerAdmin' : 'link.banner')"></p>
 
       <section class="pb-view" id="page-events" x-show="$store.nav.view === 'events'" data-include="src/components/events/events.html" x-data="eventsPage"></section>
       <section class="pb-view" id="page-event" x-cloak x-show="$store.nav.view === 'event'" data-include="src/components/event/event.html" x-data="eventPage"></section>

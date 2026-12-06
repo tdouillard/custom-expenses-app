@@ -4,6 +4,9 @@
     <h2 x-text="$t('noAccess.title')"></h2>
     <p x-text="$t('noAccess.text')"></p>
     <p class="muted no-access-email" x-text="email"></p>
+    <a class="pb-btn" id="no-access-hub" :href="$store.auth.hubUrl" x-text="$t('noAccess.hub')"></a>
     <button class="primary" type="button" id="no-access-sign-out" @click="signOut()" x-text="$t('noAccess.signOut')"></button>
+    <p class="muted no-access-hint" x-text="$t('signOut.hubHint')"></p>
+    <a class="link-button" id="no-access-password" href="/?password" x-text="$t('noAccess.password')"></a>
   </div>
 </section>

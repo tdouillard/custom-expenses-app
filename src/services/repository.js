@@ -1,5 +1,6 @@
 import { normalizeState } from '../core/state.js';
 import { newId, visibleTo } from '../core/expenses.js';
+import { renameMemberInState } from '../core/collections.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -40,11 +41,36 @@ export class StateRepository {
     return this.client.rest('/rpc/user_directory', { method: 'POST', body: {} });
   }
 
+  /* True counts of what each event and member holds, hidden rows included (administrators only; null for anyone else or on
+     failure, the caller then falls back to what the user sees). Shape: { events: [{ id, name, expenses, gifts, settlements }],
+     members: [{ name, expenses, settlements }] }. */
+  async usageCounts() {
+    try {
+      return await this.client.rest('/rpc/usage_counts', { method: 'POST', body: {} });
+    } catch {
+      return null;
+    }
+  }
+
+  /* A member rename is done by the server, which also rewrites the rows this user cannot see (rename_member, administrators
+     only). `base` then follows it, so the diff below only sends what really changed. */
+  async #applyRenames(state, base) {
+    for (const { from, to } of state.renames || []) {
+      await this.client.rest('/rpc/rename_member', { method: 'POST', body: { old_name: from, new_name: to } });
+      const i = base.members.indexOf(from);
+      if (i >= 0) base.members[i] = to;
+      if (base.memberUsers?.[from]) { base.memberUsers[to] = base.memberUsers[from]; delete base.memberUsers[from]; }
+      renameMemberInState(base, from, to);
+    }
+    state.renames = [];
+  }
+
   /* Assigns missing ids in place, then diffs `state` against the last loaded/saved copy. */
   async save(state) {
     state.events.forEach((e) => { e.id ||= newId(); });
     state.settlements.forEach((s) => { s.id ||= newId(); });
     const base = this.base || normalizeState();
+    await this.#applyRenames(state, base);
     const rows = this.#rows(state);
     const old = this.#rows(base);
     const upserts = (key) => rows[key].filter((r) => !same(r, old[key].find((o) => o.id === r.id)));

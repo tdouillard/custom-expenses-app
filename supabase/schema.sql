@@ -136,22 +136,101 @@ language sql stable security definer set search_path = '' as $$
   select m.name from expenses.members m where m.user_id = (select auth.uid()) limit 1
 $$;
 
+-- The split amount of `who` in an expense: 0 when absent or not a plain number (a malformed value must never raise inside
+-- a row policy, it would make every read of the table fail).
+create or replace function expenses.split_share(data jsonb, who text) returns numeric
+language sql immutable set search_path = '' as $$
+  select case when (data->'split'->>who) ~ '^-?[0-9]+(\.[0-9]+)?$' then (data->'split'->>who)::numeric else 0 end
+$$;
+
 -- An expense is visible when its recipient is not the signed-in member (a gift is never shown to the person it is for),
 -- and the member paid for it, takes part in its split (an amount above 0), or created it.
+-- my_member() is evaluated once per call (the subquery in FROM), not once per use.
 create or replace function expenses.sees_expense(data jsonb, creator uuid) returns boolean
 language sql stable set search_path = '' as $$
-  select expenses.my_member() is not null
-    and (data->>'recipient') is distinct from expenses.my_member()
-    and (data->>'paidBy' = expenses.my_member()
-      or coalesce((data->'split'->>expenses.my_member())::numeric, 0) > 0
+  select s.me is not null
+    and (data->>'recipient') is distinct from s.me
+    and (data->>'paidBy' = s.me
+      or expenses.split_share(data, s.me) > 0
       or creator = (select auth.uid()))
+  from (select expenses.my_member() as me) s
 $$;
 
 -- A payment is visible to the two members it goes between.
 create or replace function expenses.sees_settlement(data jsonb) returns boolean
 language sql stable set search_path = '' as $$
-  select expenses.my_member() is not null and expenses.my_member() in (data->>'from', data->>'to')
+  select s.me is not null and s.me in (data->>'from', data->>'to')
+  from (select expenses.my_member() as me) s
 $$;
+
+-- Administrator-only operations that need every row, including the ones row security hides from the administrator
+-- (gifts meant for them, payments they are not part of). They run as their owner and refuse anyone but an administrator.
+
+-- Renames a member everywhere: members, expenses (paidBy, split keys, recipient), events.recipients, payments (from, to).
+create or replace function expenses.rename_member(old_name text, new_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  n text := btrim(coalesce(new_name, ''));
+begin
+  if not (public.has_app('expenses') and expenses.is_admin()) then
+    raise exception 'only an administrator can rename a member' using errcode = '42501';
+  end if;
+  if n = '' then raise exception 'the new name is empty' using errcode = '22023'; end if;
+  if old_name is not distinct from n then return; end if;
+  if not exists (select 1 from expenses.members where name = old_name) then
+    raise exception 'unknown member %', old_name using errcode = '22023';
+  end if;
+  if exists (select 1 from expenses.members where name = n) then
+    raise exception 'a member named % already exists', n using errcode = '23505';
+  end if;
+
+  update expenses.members set name = n where name = old_name;
+
+  update expenses.expenses x set data = (
+    select case when (d2->'split') ? old_name
+        then jsonb_set(d2, '{split}', ((d2->'split') - old_name) || jsonb_build_object(n, d2->'split'->old_name))
+        else d2 end
+    from (select case when d1->>'recipient' = old_name then jsonb_set(d1, '{recipient}', to_jsonb(n)) else d1 end as d2
+          from (select case when x.data->>'paidBy' = old_name then jsonb_set(x.data, '{paidBy}', to_jsonb(n)) else x.data end as d1) a) b)
+  where x.data->>'paidBy' = old_name or x.data->>'recipient' = old_name
+     or (jsonb_typeof(x.data->'split') = 'object' and (x.data->'split') ? old_name);
+
+  update expenses.events e set recipients = (
+    select coalesce(jsonb_agg(case when r = to_jsonb(old_name) then to_jsonb(n) else r end), '[]'::jsonb)
+    from jsonb_array_elements(e.recipients) r)
+  where jsonb_typeof(e.recipients) = 'array' and e.recipients @> jsonb_build_array(old_name);
+
+  update expenses.settlements s set data = (
+    select case when d1->>'to' = old_name then jsonb_set(d1, '{to}', to_jsonb(n)) else d1 end
+    from (select case when s.data->>'from' = old_name then jsonb_set(s.data, '{from}', to_jsonb(n)) else s.data end as d1) a)
+  where s.data->>'from' = old_name or s.data->>'to' = old_name;
+end $$;
+
+-- True usage counts, hidden rows included, for the delete confirmations and the member-in-use check:
+-- { events: [{ id, name, expenses, gifts, settlements }], members: [{ name, expenses, settlements }] }
+create or replace function expenses.usage_counts() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not (public.has_app('expenses') and expenses.is_admin()) then
+    raise exception 'only an administrator can read usage counts' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'events', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', e.id, 'name', e.name,
+        'expenses', (select count(*) from expenses.expenses x where x.event_id = e.id),
+        'gifts', (select count(*) from expenses.expenses x where x.event_id = e.id
+                   and (coalesce(x.data->>'recipient', '') <> '' or coalesce(x.data->>'delivery', 'none') not in ('none', ''))),
+        'settlements', (select count(*) from expenses.settlements s where s.data->>'event' = e.name)))
+      from expenses.events e), '[]'::jsonb),
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'name', m.name,
+        'expenses', (select count(*) from expenses.expenses x
+                      where x.data->>'paidBy' = m.name or x.data->>'recipient' = m.name or expenses.split_share(x.data, m.name) > 0),
+        'settlements', (select count(*) from expenses.settlements s where m.name in (s.data->>'from', s.data->>'to'))))
+      from expenses.members m), '[]'::jsonb));
+end $$;
 
 -- Users a member can be linked to: id and name for everyone, email for administrators only.
 -- Only users whose resolved access includes `expenses` are listed. ciam.resolve_access is revoked from every API role,
@@ -173,6 +252,31 @@ create trigger events_grant_creator after insert on expenses.events
 create trigger expenses_touch before update on expenses.expenses
   for each row execute function expenses.touch_updated_at();
 
+-- The author of a row never changes (it decides who still sees the row): an update cannot hand it to someone else.
+create or replace function expenses.keep_creator() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.created_by = old.created_by;
+  return new;
+end $$;
+drop trigger if exists expenses_keep_creator on expenses.expenses;
+create trigger expenses_keep_creator before update on expenses.expenses
+  for each row execute function expenses.keep_creator();
+
+-- Only an administrator links or unlinks a member to a user (otherwise anyone could link themselves to another member
+-- and read that member's gifts). Sessions without a signed-in user (this script, the SQL editor) are not restricted.
+create or replace function expenses.guard_member_link() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if (select auth.uid()) is not null and not expenses.is_admin() and new.user_id is distinct from old.user_id then
+    raise exception 'only an administrator can link a member to a user' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+drop trigger if exists members_guard_link on expenses.members;
+create trigger members_guard_link before update on expenses.members
+  for each row execute function expenses.guard_member_link();
+
 -- 7. Row Level Security. Every policy starts with public.has_app('expenses'): no token claim, no access.
 alter table expenses.members enable row level security;
 alter table expenses.events enable row level security;
@@ -180,8 +284,16 @@ alter table expenses.event_access enable row level security;
 alter table expenses.expenses enable row level security;
 alter table expenses.settlements enable row level security;
 
-create policy "members: all" on expenses.members for all to authenticated
-  using (public.has_app('expenses')) with check (public.has_app('expenses'));
+-- Everyone reads the member list; only an administrator adds, links or removes a member, and renames one through
+-- expenses.rename_member (which also rewrites the rows that reference the name).
+create policy "members: select" on expenses.members for select to authenticated
+  using (public.has_app('expenses'));
+create policy "members: admin insert" on expenses.members for insert to authenticated
+  with check (public.has_app('expenses') and expenses.is_admin());
+create policy "members: admin update" on expenses.members for update to authenticated
+  using (public.has_app('expenses') and expenses.is_admin()) with check (public.has_app('expenses') and expenses.is_admin());
+create policy "members: admin delete" on expenses.members for delete to authenticated
+  using (public.has_app('expenses') and expenses.is_admin());
 create policy "settlements: select" on expenses.settlements for select to authenticated
   using (public.has_app('expenses') and expenses.sees_settlement(data));
 create policy "settlements: insert" on expenses.settlements for insert to authenticated
@@ -214,7 +326,8 @@ create policy "access: admin delete" on expenses.event_access for delete to auth
 create policy "expenses: select" on expenses.expenses for select to authenticated
   using (public.has_app('expenses') and expenses.has_event_access(event_id) and expenses.sees_expense(data, created_by));
 create policy "expenses: insert" on expenses.expenses for insert to authenticated
-  with check (public.has_app('expenses') and expenses.has_event_access(event_id));
+  with check (public.has_app('expenses') and expenses.has_event_access(event_id)
+    and (created_by is null or created_by = (select auth.uid())));
 create policy "expenses: update" on expenses.expenses for update to authenticated
   using (public.has_app('expenses') and expenses.has_event_access(event_id) and expenses.sees_expense(data, created_by))
   with check (public.has_app('expenses') and expenses.has_event_access(event_id));
@@ -230,8 +343,10 @@ grant select, insert, update, delete on expenses.members, expenses.events, expen
 
 revoke all on function expenses.is_admin(), expenses.has_event_access(text), expenses.user_directory() from public, anon;
 grant execute on function expenses.is_admin(), expenses.has_event_access(text), expenses.user_directory() to authenticated;
-revoke all on function expenses.my_member(), expenses.sees_expense(jsonb, uuid), expenses.sees_settlement(jsonb) from public, anon;
-grant execute on function expenses.my_member(), expenses.sees_expense(jsonb, uuid), expenses.sees_settlement(jsonb) to authenticated;
+revoke all on function expenses.my_member(), expenses.sees_expense(jsonb, uuid), expenses.sees_settlement(jsonb), expenses.split_share(jsonb, text) from public, anon;
+grant execute on function expenses.my_member(), expenses.sees_expense(jsonb, uuid), expenses.sees_settlement(jsonb), expenses.split_share(jsonb, text) to authenticated;
+revoke all on function expenses.rename_member(text, text), expenses.usage_counts() from public, anon;
+grant execute on function expenses.rename_member(text, text), expenses.usage_counts() to authenticated;
 
 -- Keep-alive: free Supabase projects pause after 7 days without activity.
 -- .github/workflows/keepalive.yml calls this every 2 days with the publishable key. It only updates one row.

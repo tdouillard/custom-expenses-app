@@ -8,14 +8,16 @@ export class AdminRepository {
   }
 
   async overview() {
-    const [users, events, access, expenses] = await Promise.all([
+    const [users, events, access, usage] = await Promise.all([
       this.client.rest('/profiles?select=id,email,name&order=email', { schema: 'public' }),
       this.client.rest('/events?select=id,name,date,recipients&order=name'),
       this.client.rest('/event_access?select=event_id,user_id'),
-      this.client.rest('/expenses?select=id,event_id'),
+      /* Row security hides gifts for the administrator and payments they are not part of: the server counts every row. */
+      this.client.rest('/rpc/usage_counts', { method: 'POST', body: {} }).catch(() => null),
     ]);
     const counts = {};
-    expenses.forEach((x) => { counts[x.event_id] = (counts[x.event_id] || 0) + 1; });
+    if (usage) usage.events.forEach((e) => { counts[e.id] = e.expenses; });
+    else (await this.client.rest('/expenses?select=id,event_id')).forEach((x) => { counts[x.event_id] = (counts[x.event_id] || 0) + 1; });
     return { users, events: events.map((e) => ({ ...e, expenseCount: counts[e.id] || 0 })), access };
   }
 

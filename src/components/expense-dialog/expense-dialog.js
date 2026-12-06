@@ -25,7 +25,9 @@ export const expenseDialog = () => ({
   /* True when saving would take the expense out of the signed-in user's view: it is for them, or they are left out of it
      while nobody else (payer or creator) keeps it visible to them. Mirrors expenses.sees_expense in schema.sql. */
   get hiddenFromMe() {
-    if (!this.me || !this.form) return false;
+    if (!this.form) return false;
+    /* Not linked to a member: nothing this user adds can appear in their view. */
+    if (!this.me) return true;
     if (this.form.recipient === this.me) return true;
     const userId = this.$store.auth.user?.id;
     const creator = this.form.id ? this.state.expenses.find((e) => e.id === this.form.id)?.createdBy : userId;

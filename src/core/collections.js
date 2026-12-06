@@ -5,14 +5,39 @@ import { norm } from './format.js';
    Each handler describes how a collection is stored and which expense fields reference it. */
 const links = (s) => (s.memberUsers ||= {});
 
+/* Member renames waiting to be saved: the repository sends each one to the server (rename_member), which also rewrites
+   the rows this user cannot see. The client-side rewrite below keeps the visible copy in step. */
+const pendingRenames = (s) => (s.renames ||= []);
+
+/* Gives the references to `old` (expenses: paidBy, split, recipient; event recipients; payments: from, to) to `name`. */
+export function renameMemberInState(s, old, name) {
+  s.expenses.forEach((e) => {
+    if (e.paidBy === old) e.paidBy = name;
+    if (e.recipient === old) e.recipient = name;
+    if (e.split && old in e.split) { e.split[name] = e.split[old]; delete e.split[old]; }
+  });
+  s.events.forEach((ev) => { ev.recipients = (ev.recipients || []).map((r) => (r === old ? name : r)); });
+  s.settlements.forEach((x) => {
+    if (x.from === old) x.from = name;
+    if (x.to === old) x.to = name;
+  });
+}
+
+/* The server's true usage counts (hidden rows included, administrators only) for one member / event, or null. */
+const countOf = (counts, kind, name) => counts?.[kind]?.find((c) => c.name === name) || null;
+
 const HANDLERS = {
   members: {
     items: (s) => s.members.map((name) => ({ name, userId: links(s)[name] || '' })),
     blank: () => ({ name: '', userId: '' }),
     nameAt: (s, i) => s.members[i],
     names: (s) => s.members,
-    usage: (s, name) => s.expenses.filter((e) => e.paidBy === name || (e.split?.[name] || 0) > 0).length
-      + s.settlements.filter((x) => x.from === name || x.to === name).length,
+    usage: (s, name, counts = null) => {
+      const c = countOf(counts, 'members', name);
+      if (c) return c.expenses + c.settlements;
+      return s.expenses.filter((e) => e.paidBy === name || e.recipient === name || (e.split?.[name] || 0) > 0).length
+        + s.settlements.filter((x) => x.from === name || x.to === name).length;
+    },
     insert: (s, d) => {
       s.members.push(d.name);
       if (d.userId) links(s)[d.name] = d.userId;
@@ -23,14 +48,8 @@ const HANDLERS = {
       delete links(s)[old];
       if (d.userId) links(s)[d.name] = d.userId;
       if (old === d.name) return;
-      s.expenses.forEach((e) => {
-        if (e.paidBy === old) e.paidBy = d.name;
-        if (e.split && old in e.split) { e.split[d.name] = e.split[old]; delete e.split[old]; }
-      });
-      s.settlements.forEach((x) => {
-        if (x.from === old) x.from = d.name;
-        if (x.to === old) x.to = d.name;
-      });
+      pendingRenames(s).push({ from: old, to: d.name });
+      renameMemberInState(s, old, d.name);
     },
     remove: (s, i) => { delete links(s)[s.members[i]]; s.members.splice(i, 1); },
   },
@@ -39,7 +58,11 @@ const HANDLERS = {
     blank: () => ({ name: '', date: '', type: 'regular', recipients: [] }),
     nameAt: (s, i) => s.events[i].name,
     names: (s) => s.events.map((e) => e.name),
-    usage: (s, name) => s.expenses.filter((e) => e.event === name).length + s.settlements.filter((x) => x.event === name).length,
+    usage: (s, name, counts = null) => {
+      const c = countOf(counts, 'events', name);
+      if (c) return c.expenses + c.settlements;
+      return s.expenses.filter((e) => e.event === name).length + s.settlements.filter((x) => x.event === name).length;
+    },
     insert: (s, d) => { s.events.push({ name: d.name, date: d.date || '', type: ['gifts', 'anniversary'].includes(d.type) ? d.type : 'regular', recipients: [...d.recipients] }); },
     update(s, i, d) {
       const ev = s.events[i];
@@ -98,10 +121,11 @@ export function saveItem(state, kind, index, draft) {
   return {};
 }
 
-export function removeItem(state, kind, index) {
+/* `counts`: the administrator's true usage counts (StateRepository.usageCounts), which include rows this user cannot see. */
+export function removeItem(state, kind, index, counts = null) {
   const h = HANDLERS[kind];
   const name = h.nameAt(state, index);
-  const used = h.usage(state, name);
+  const used = h.usage(state, name, counts);
   if (used) return { error: t('collections.inUse', { name, count: used }) };
   h.remove(state, index);
   return {};
@@ -118,8 +142,10 @@ export function removeEventCascade(state, index) {
   return { expenses, payments };
 }
 
-export function eventUsage(state, index) {
+export function eventUsage(state, index, counts = null) {
   const name = state.events[index]?.name;
+  const c = countOf(counts, 'events', name);
+  if (c) return { expenses: c.expenses, payments: c.settlements, gifts: c.gifts };
   const gifts = state.expenses.filter((e) => e.event === name && (e.recipient || (e.delivery && e.delivery !== 'none'))).length;
   return {
     expenses: state.expenses.filter((e) => e.event === name).length,

@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import { fakeSupabase, login } from './fake-supabase.js';
 
 test('manage members and events, add expenses, then settle the event with a dated payment', async ({ page }) => {
-  const db = await fakeSupabase(page);
+  // Members are managed by administrators only (row policies and UI)
+  const db = await fakeSupabase(page, { admin: true });
   await login(page);
   await expect(page.locator('#page-events')).toBeVisible();
 

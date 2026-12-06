@@ -5,7 +5,7 @@
 
 <div class="section">
   <h3 class="pb-section-title" x-text="$t('balances.whoOwes')"></h3>
-  <p class="pb-note" :title="$t('balances.partialHint')" x-text="$t('balances.partialView')"></p>
+  <p class="pb-note" x-show="$store.data.partial($store.auth.isAdmin, $store.admin.events, nav.event)" :title="$t('balances.partialHint')" x-text="$t('balances.partialView')"></p>
   <div class="pb-list" id="balances">
     <template x-for="r in standing.rows" :key="r.member">
       <div class="pb-row-btn row-static bal">

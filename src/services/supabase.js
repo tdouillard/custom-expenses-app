@@ -137,8 +137,10 @@ export class SupabaseClient {
 
   async signOut() {
     const token = this.session?.access_token;
+    const viaHub = this.session?.via === 'oauth';
     this.#writeSession(null);
-    if (token) await this.#call('/auth/v1/logout', { method: 'POST', token }).catch(() => {});
+    /* GoTrue refuses /logout for OAuth client tokens (403 no_authorization): the Hub owns that session, so only forget it here. */
+    if (token && !viaHub) await this.#call('/auth/v1/logout', { method: 'POST', token }).catch(() => {});
   }
 
   /* Ends every other session of the signed-in user; this browser stays signed in. */

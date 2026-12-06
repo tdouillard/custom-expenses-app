@@ -13,7 +13,11 @@ export function createDataStore(repository) {
     state: emptyState(),
     users: [],
     loading: false,
+    /* True once the state was loaded for the signed-in user (until then "not linked to a member" is not known yet). */
+    loaded: false,
     error: '',
+    /* Set by main.js: called when a request fails, so the auth store can notice a session that could not be refreshed. */
+    onRequestError: null,
 
     get eventNames() { return eventNames(this.state); },
     userLabel(id) { const u = this.users.find((x) => x.id === id); return u ? (u.name || u.email || t('users.unnamed')) : ''; },
@@ -21,6 +25,15 @@ export function createDataStore(repository) {
     freeUsers(keep = '') {
       const taken = new Set(Object.values(this.state.memberUsers || {}));
       return this.users.filter((u) => u.id === keep || !taken.has(u.id));
+    },
+    /* Whether the figures may miss rows (the "partial view" note). Row security always limits non-administrators. For an
+       administrator the true expense counts are known (admin store, from usage_counts): partial only when some are hidden.
+       Hidden payments are not counted there, so an administrator may still miss those. */
+    partial(isAdmin, adminEvents = [], event = '') {
+      if (!isAdmin) return true;
+      const events = event ? adminEvents.filter((e) => e.name === event) : adminEvents;
+      const visible = event ? this.state.expenses.filter((e) => e.event === event).length : this.state.expenses.length;
+      return events.reduce((n, e) => n + (e.expenseCount || 0), 0) > visible;
     },
     get balances() { return computeBalances(this.state, { projected: true }); },
     get balanceRows() {
@@ -77,14 +90,19 @@ export function createDataStore(repository) {
     },
     giftBoard(name, filter = 'all', me = '') { return giftBoard(this.state, name, filter, me); },
 
+    /* True counts of what each event and member holds, hidden rows included. Administrators only: null otherwise. */
+    async usageCounts() { return (await repository.usageCounts?.()) ?? null; },
+
     async load() {
       this.loading = true;
       this.error = '';
       try {
         this.state = await repository.load();
+        this.loaded = true;
         this.users = await repository.users().catch(() => []);
       } catch (e) {
         this.error = t('app.loadError', { message: e.message });
+        this.onRequestError?.(e);
       } finally {
         this.loading = false;
       }
@@ -93,6 +111,7 @@ export function createDataStore(repository) {
     reset() {
       this.state = emptyState();
       this.users = [];
+      this.loaded = false;
       this.error = '';
     },
 
@@ -110,6 +129,7 @@ export function createDataStore(repository) {
       } catch (e) {
         this.state = snapshot;
         this.error = t('app.saveError', { message: e.message });
+        this.onRequestError?.(e);
         return { error: this.error };
       }
       return result;

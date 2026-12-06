@@ -42,6 +42,7 @@ export const manageDialog = () => ({
   filters: FILTERS,
   typeOptions: TYPE_OPTIONS,
   direct: false, // opened straight on a new item (e.g. "New event"): closes after saving
+  counts: null, // administrators: the server's true usage counts (hidden rows included), refreshed before each use
 
   get config() { return COLLECTIONS[this.kind]; },
   get rows() { return listItems(this.$store.data.state, this.kind, this.config.sortBy); },
@@ -78,7 +79,7 @@ export const manageDialog = () => ({
       ...chosen.filter((n) => !members.includes(n)).map((name) => ({ name, member: false, on: true })),
     ];
   },
-  get usage() { return this.editing ? eventUsage(this.$store.data.state, this.index) : { expenses: 0, payments: 0, gifts: 0 }; },
+  get usage() { return this.editing ? eventUsage(this.$store.data.state, this.index, this.counts) : { expenses: 0, payments: 0, gifts: 0 }; },
   get usageText() {
     const u = this.usage;
     return this.$t('manage.usage', { expenses: u.expenses, gifts: u.gifts, payments: u.payments });
@@ -89,8 +90,15 @@ export const manageDialog = () => ({
     this.kind = kind;
     this.view = 'list';
     this.direct = add;
+    this.counts = null;
     if (add) this.add();
     this.openDialog();
+    this.refreshCounts();
+  },
+
+  /* Row security hides rows even from administrators: only the server knows how much an event or member really holds. */
+  async refreshCounts() {
+    this.counts = this.$store.auth.isAdmin ? await this.$store.data.usageCounts() : null;
   },
 
   startEdit(index, item) {
@@ -122,7 +130,8 @@ export const manageDialog = () => ({
 
   async remove() {
     if (!confirm(this.$t('collections.confirmDelete', { name: this.draft.name }))) return;
-    const result = await this.$store.data.commit((s) => removeItem(s, this.kind, this.index));
+    await this.refreshCounts();
+    const result = await this.$store.data.commit((s) => removeItem(s, this.kind, this.index, this.counts));
     if (result.error) this.error = result.error;
     else this.back();
   },
@@ -150,6 +159,7 @@ export const manageDialog = () => ({
   },
 
   async removeEvent() {
+    await this.refreshCounts();
     if (!confirm(this.$t('manage.confirmDelete', { name: this.draft.name, expenses: this.usage.expenses, payments: this.usage.payments }))) return;
     const result = await this.$store.data.commit((s) => { removeEventCascade(s, this.index); return {}; });
     if (result.error) this.error = result.error;

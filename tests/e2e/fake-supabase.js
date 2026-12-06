@@ -3,17 +3,20 @@
    `access` is the `app_access` claim of the signed-in user's token (default: member of expenses, or admin with `admin`).
    `platform: true` also makes the user an administrator of the platform (app_access.platform), and `db.access` holds the
    fake platform access data served by the access_* RPCs (apps, groups, users, domains); `db.rpc` logs those calls.
+   `db.calls` logs the calls to rename_member and usage_counts (administrator-only SQL functions of this app).
    `db.requests` logs every PostgREST call with the schema headers it was sent with.
    `user` is the signed-in user ({ id, email }). `shared` (another fake's `db.tables`) lets a second page sign in as another user
    on the same database. Like the row policies, expenses and payments are served only as they are visible to the user's member
-   (see visibleRow). `db.state` shows everything the database holds. */
+   (see visibleRow). `db.state` shows everything the database holds.
+   Like the policies, only an administrator of expenses may insert, update or delete members (403 otherwise), and the
+   administrator-only functions rename_member and usage_counts see every row, hidden ones included. */
 const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 /* Unsigned token: the app only reads its payload (the database enforces access). */
 export const fakeToken = (payload) => `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}.fake`;
 
 export async function fakeSupabase(page, { admin = false, platform = false, access = { expenses: admin ? 'admin' : 'member', ...(platform ? { platform: 'admin' } : {}) }, user = { id: 'u1', email: 'me@example.com' }, shared = null } = {}) {
   const t = shared || { members: [], events: [], expenses: [], settlements: [], event_access: [] };
-  const db = { saves: 0, requests: [] };
+  const db = { saves: 0, requests: [], calls: [] };
   const session = {
     access_token: fakeToken({ sub: user.id, email: user.email, role: 'authenticated', app_access: access }),
     refresh_token: 'ref',
@@ -73,6 +76,37 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
   };
 
   Object.defineProperty(db, 'tables', { value: t });
+  /* What the administrator-only SQL functions do, on every row. */
+  const usageCounts = () => ({
+    events: t.events.map((e) => {
+      const rows = t.expenses.filter((x) => x.event_id === e.id);
+      return {
+        id: e.id,
+        name: e.name,
+        expenses: rows.length,
+        gifts: rows.filter((x) => x.data.recipient || (x.data.delivery && x.data.delivery !== 'none')).length,
+        settlements: t.settlements.filter((s) => s.data.event === e.name).length,
+      };
+    }),
+    members: t.members.map((m) => ({
+      name: m.name,
+      expenses: t.expenses.filter((x) => x.data.paidBy === m.name || x.data.recipient === m.name || (x.data.split?.[m.name] || 0) > 0).length,
+      settlements: t.settlements.filter((s) => [s.data.from, s.data.to].includes(m.name)).length,
+    })),
+  });
+  const renameMember = (from, to) => {
+    t.members.find((m) => m.name === from).name = to;
+    t.expenses.forEach(({ data }) => {
+      if (data.paidBy === from) data.paidBy = to;
+      if (data.recipient === from) data.recipient = to;
+      if (data.split && from in data.split) { data.split[to] = data.split[from]; delete data.split[from]; }
+    });
+    t.events.forEach((e) => { e.recipients = (e.recipients || []).map((r) => (r === from ? to : r)); });
+    t.settlements.forEach(({ data }) => {
+      if (data.from === from) data.from = to;
+      if (data.to === from) data.to = to;
+    });
+  };
   const visibleRow = (table, r) => {
     const me = t.members.find((m) => m.user_id === user.id)?.name;
     if (!me) return false;
@@ -148,6 +182,17 @@ export async function fakeSupabase(page, { admin = false, platform = false, acce
       return json(200, t[table] || []);
     }
     if (table === 'user_directory') return json(200, [{ id: user.id, name: '', email: user.email }]);
+    const forbidden = () => json(403, { code: '42501', message: 'new row violates row-level security policy' });
+    if (table === 'usage_counts' || table === 'rename_member') {
+      db.calls.push({ name: table, body: req.postDataJSON() || {} });
+      if (access.expenses !== 'admin') return forbidden();
+      if (table === 'usage_counts') return json(200, usageCounts());
+      const { old_name: from, new_name: to } = req.postDataJSON();
+      if (!t.members.some((m) => m.name === from) || t.members.some((m) => m.name === to)) return json(400, { code: '22023', message: 'cannot rename' });
+      renameMember(from, to);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (table === 'members' && access.expenses !== 'admin') return forbidden();
     db.saves += 1;
     if (req.method() === 'POST') {
       const key = table === 'members' ? 'name' : 'id';

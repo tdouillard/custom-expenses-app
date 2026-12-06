@@ -48,6 +48,8 @@ document.addEventListener('alpine:init', () => {
   Alpine.magic('fmt', () => { void Alpine.store('i18n').lang; return format; });
   Alpine.store('data', createDataStore(new StateRepository(client)));
   Alpine.store('auth', createAuthStore(client, { hubUrl: hubUrl || DEFAULT_HUB_URL }));
+  /* A failed token refresh drops the client's session: the auth store then signs the user out of the page. */
+  Alpine.store('data').onRequestError = () => Alpine.store('auth').checkSession();
   Alpine.store('admin', createAdminStore(new AdminRepository(client)));
   Alpine.store('access', createAccessStore(new AccessRepository(client)));
   Alpine.store('nav', createNavStore(

@@ -75,6 +75,8 @@ export function importExpenses(state, text, event) {
   }
   const added = [];
   const skipped = [];
+  /* Duplicates are only detected among `state.expenses`, which holds just the rows this user can see (row security hides the
+     rest: gifts for them, expenses they take no part in). A hidden twin is not noticed; the import dialog says so. */
   const exists = (x) => state.expenses.concat(added).some((e) => e.label === x.label && e.amount === x.amount && e.paidBy === x.paidBy && e.event === event);
   rows.forEach((r, n) => {
     const label = (r[idx.label] || '').trim();

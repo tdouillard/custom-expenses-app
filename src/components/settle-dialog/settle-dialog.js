@@ -12,6 +12,12 @@ export const settleDialog = () => ({
 
   get members() { return this.$store.data.state.members; },
   get me() { return this.$store.data.memberOf(this.$store.auth.user?.id); },
+  /* A payment shows only to the two members it goes between (see sees_settlement in schema.sql): the translation key of the
+     warning when it will not show to the user who records it, '' when it will. */
+  get hiddenNote() {
+    if (!this.me) return 'settle.hiddenNoMember';
+    return this.form.from === this.me || this.form.to === this.me ? '' : 'settle.hiddenFromMe';
+  },
 
   /* detail: { id } to edit, or { from, to, amount, event } to pre-fill (e.g. from a suggested payment). */
   open(detail = {}) {

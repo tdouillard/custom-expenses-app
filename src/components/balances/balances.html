@@ -31,7 +31,7 @@
 
 <div class="section">
   <h3 class="pb-section-title" x-text="$t('balances.byPerson')"></h3>
-  <p class="pb-note" :title="$t('balances.partialHint')" x-text="$t('balances.partialView')"></p>
+  <p class="pb-note" x-show="$store.data.partial($store.auth.isAdmin, $store.admin.events)" :title="$t('balances.partialHint')" x-text="$t('balances.partialView')"></p>
   <p class="pb-note" x-show="!people.length" x-text="$t('balances.addMembers')"></p>
   <template x-for="p in people" :key="p.member">
     <section class="pb-card person-card" :aria-label="p.member">

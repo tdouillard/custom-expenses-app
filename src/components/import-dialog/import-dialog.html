@@ -17,6 +17,7 @@
     <template x-if="result">
       <div class="form-info" role="status" id="import-result">
         <p x-text="$t('import.imported', { count: result.added })"></p>
+        <p class="muted" id="import-hint" x-text="$t('import.hiddenHint')"></p>
         <template x-if="result.skipped.length">
           <div>
             <p x-text="$t('import.skipped')"></p>

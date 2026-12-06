@@ -4,17 +4,13 @@
     <p class="pb-view__sub" x-text="$t('events.sub')"></p>
   </div>
   <div class="app-head__actions">
-    <button type="button" class="pb-btn" id="edit-members" @click="$dispatch('open-manage', { kind: 'members' })">
+    <button type="button" class="pb-btn" id="edit-members" x-cloak x-show="$store.auth.isAdmin" @click="$dispatch('open-manage', { kind: 'members' })">
       <svg class="pb-icon" x-icon="users"></svg><span x-text="$t('collections.members')"></span>
     </button>
     <button type="button" class="pb-btn" id="edit-events" @click="$dispatch('open-manage', { kind: 'events' })">
       <svg class="pb-icon" x-icon="edit"></svg><span x-text="$t('events.manage')"></span>
     </button>
   </div>
-</div>
-
-<div class="pb-alert pb-alert--info" x-show="!me && $store.data.state.members.length" x-cloak>
-  <svg class="pb-icon" x-icon="info"></svg><span x-text="$t('events.linkHint')"></span>
 </div>
 
 <div class="pb-grid app-stats">
@@ -70,5 +66,5 @@
 <div class="pb-card pb-empty pb-mt-5" x-show="!$store.data.state.members.length" x-cloak>
   <svg class="pb-icon empty-icon" x-icon="users"></svg>
   <p x-text="$t('balances.addMembers')"></p>
-  <button type="button" class="pb-btn" @click="$dispatch('open-manage', { kind: 'members', add: true })" x-text="$t('collections.addMember')"></button>
+  <button type="button" class="pb-btn" x-show="$store.auth.isAdmin" @click="$dispatch('open-manage', { kind: 'members', add: true })" x-text="$t('collections.addMember')"></button>
 </div>
