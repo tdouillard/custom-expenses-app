@@ -33,6 +33,7 @@ export const eventPage = () => ({
       { id: 'all', label: t('gifts.filterAll') },
       { id: 'unpaid', label: t('gifts.filterUnpaid', { count: s.unpaidCount }) },
       { id: 'undelivered', label: t('gifts.filterUndelivered', { count: s.undelivered }) },
+      { id: 'todo', label: t('gifts.filterToOrder', { count: s.toOrder + s.uncovered }) },
     ];
   },
 

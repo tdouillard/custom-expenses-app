@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup – Gifts: To order</title>
+<link rel="stylesheet" href="../vendor/pebble/index.css">
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+/* Mockup layout only: the gift board uses the app's real classes (styles/event.css) */
+body{padding:2rem 1rem 4rem}
+.wrap{max-width:1180px;margin:0 auto}
+.wrap h1{margin:0 0 .25rem}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;align-items:start;margin-top:1.5rem}
+.cols .span{grid-column:1 / -1}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.cap{margin:0 0 .75rem;font-size:var(--pb-fs-sm);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.note{margin:.6rem 0 0;font-size:var(--pb-fs-sm);color:var(--muted)}
+.pad{padding:1.5rem}
+
+/* warning strip above the board */
+.warn-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;padding:.7rem 1rem;margin:0 0 1.25rem;border-radius:var(--pb-r2,14px);box-shadow:var(--inset);font-size:var(--pb-fs-sm)}
+.warn-strip b{color:var(--pb-warn)}
+.warn-strip .sep{color:var(--muted)}
+.warn-strip .pb-icon{color:var(--pb-warn)}
+
+/* empty state for the filter */
+.to-order-empty{display:grid;justify-items:center;gap:.75rem;padding:2.5rem 1.5rem;text-align:center}
+.to-order-empty .big{font-size:2.6rem;line-height:1}
+.to-order-empty p{margin:0;font-weight:600}
+
+/* event list hint (copied from event-management-v2) */
+.grp{display:flex;align-items:center;gap:.5rem;margin:1.1rem 0 .5rem;font-size:var(--pb-fs-sm);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.grp b{font-weight:700;padding:0 .5rem;border-radius:999px;box-shadow:var(--inset)}
+.ev{display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .85rem;align-items:center;width:100%;text-align:left;padding:.8rem .9rem;margin-bottom:.6rem;border-radius:var(--pb-r2,14px);height:auto;font-weight:400}
+.ev .pb-appicon{grid-row:span 2;width:2.6rem;height:2.6rem;font-size:1.2rem}
+.ev__name{font-weight:700;font-size:1.02rem}
+.ev__meta{color:var(--muted);font-size:var(--pb-fs-sm)}
+.ev__go{grid-row:span 2;opacity:.5;font-size:1.3rem}
+.ev__status{grid-column:2;display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.15rem}
+.ev__label{font-size:var(--pb-fs-sm);font-weight:600;padding:.05rem .55rem;border-radius:999px;box-shadow:var(--inset)}
+
+/* flat shopping list */
+.sl-row{display:grid;grid-template-columns:auto auto 1fr auto;gap:.75rem;align-items:center;padding:.75rem var(--pb-s4,1rem);border-top:1px solid rgba(128,128,160,.18)}
+.sl-row input[type="checkbox"]{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--pb-accent);cursor:pointer}
+.sl-row__main{min-width:0;display:grid;gap:2px}
+.sl-row__name{font-weight:600}
+.sl-row__meta{font-size:var(--pb-fs-sm);color:var(--muted)}
+.sl-row__v{font-family:var(--pb-font-mono);font-size:var(--pb-fs-sm);white-space:nowrap}
+.sl-row--none .sl-row__meta{font-style:italic}
+.sl-foot{display:flex;align-items:center;gap:.6rem;padding:1rem 1.25rem;border-top:1px solid rgba(128,128,160,.18);background:var(--pb-bg)}
+.sl-foot .grow{flex:1}
+</style>
+</head>
+<body class="pb-page">
+<div class="wrap">
+  <header>
+    <h1>Gifts · “To order” view</h1>
+    <p class="muted">Proposal: a fourth filter on the Gifts tab that lists what has not been ordered yet, so the organiser sees at a glance which gifts still need buying and who has no gift at all. It reuses the existing board, stats and cards; only the filter and two small hints are new.</p>
+  </header>
+
+  <div class="cols">
+    <!-- 1. MAIN PROPOSAL -->
+    <section class="span">
+      <p class="cap">1 · “To order” filter active (main proposal)</p>
+      <div>
+
+        <div class="pb-grid gift-stats">
+          <div class="pb-card pb-stat">
+            <span class="pb-stat__val"><span>5</span><small>/ 6</small></span>
+            <span class="pb-stat__cap">People with a gift</span>
+            <span class="pb-meter" aria-hidden="true"><i style="width:83%"></i></span>
+          </div>
+          <div class="pb-card pb-stat">
+            <span class="pb-stat__val">312 €</span>
+            <span class="pb-stat__cap">Gift budget · 7 gifts</span>
+          </div>
+          <div class="pb-card pb-stat">
+            <span class="pb-stat__val amt-neg">240 €</span>
+            <span class="pb-stat__cap">Paid · 72 € still to pay</span>
+            <span class="pb-meter" aria-hidden="true"><i style="width:77%"></i></span>
+          </div>
+          <div class="pb-card pb-stat">
+            <span class="pb-stat__val"><span>3</span><small>/ 7</small></span>
+            <span class="pb-stat__cap">Delivered (43 %)</span>
+            <span class="pb-meter" aria-hidden="true"><i style="width:43%"></i></span>
+          </div>
+        </div>
+
+        <div class="pb-seg gift-filter" role="group" aria-label="Show gifts">
+          <button type="button" data-filter="all" aria-pressed="false">All</button>
+          <button type="button" data-filter="unpaid" aria-pressed="false">Unpaid (2)</button>
+          <button type="button" data-filter="undelivered" aria-pressed="false">Undelivered (4)</button>
+          <button type="button" data-filter="to-order" aria-pressed="true">To order (3)</button>
+        </div>
+
+        <div class="warn-strip" role="status">
+          <span class="pb-icon" aria-hidden="true">⚠</span>
+          <b>3 gifts still to order</b>
+          <span class="sep">·</span><span>85 € planned</span>
+          <span class="sep">·</span><span>1 person has no gift yet</span>
+        </div>
+
+        <div class="gift-board">
+
+          <!-- Léa: no gift at all -->
+          <section class="pb-card gift-card" aria-label="Gifts for Léa Martin">
+            <div class="pb-card__head">
+              <span class="pb-appicon" style="--h:330" aria-hidden="true">LM</span>
+              <div class="pb-fill">
+                <div class="pb-card__title pb-truncate">Léa Martin</div>
+                <div class="pb-card__meta">0 gifts</div>
+              </div>
+              <div class="gift-total">
+                <span class="pb-row-btn__v">0 €</span>
+                <span class="pb-tag pb-tag--bad">No gift yet</span>
+              </div>
+            </div>
+            <div class="gift-empty">
+              <p>Nobody has a gift for Léa yet.</p>
+              <button type="button" class="pb-btn pb-btn--sm">+ Add a gift for Léa</button>
+            </div>
+          </section>
+
+          <!-- Tom: two gifts to order -->
+          <section class="pb-card gift-card" aria-label="Gifts for Tom Bernard">
+            <div class="pb-card__head">
+              <span class="pb-appicon" style="--h:200" aria-hidden="true">TB</span>
+              <div class="pb-fill">
+                <div class="pb-card__title pb-truncate">Tom Bernard</div>
+                <div class="pb-card__meta">2 gifts</div>
+              </div>
+              <div class="gift-total">
+                <span class="pb-row-btn__v">45 €</span>
+                <span class="pb-tag pb-tag--warn">2 to order</span>
+              </div>
+            </div>
+            <div class="pb-list">
+              <div class="gift-row">
+                <button type="button" class="pb-row-btn" aria-label="Edit Lego set">
+                  <span class="pb-appicon pb-appicon--sm" style="--h:40" aria-hidden="true">S</span>
+                  <span class="pb-row-btn__main">
+                    <span class="pb-row-btn__name">Lego set</span>
+                    <span class="pb-row-btn__meta">Bought by Sam · 3 Dec</span>
+                  </span>
+                  <span class="pb-row-btn__v">25 €</span>
+                </button>
+                <div class="gift-row__status">
+                  <span class="pb-tag pb-tag--warn">Unpaid</span>
+                  <span class="pb-tag">To order</span>
+                  <span class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
+                  <span class="grow"></span>
+                  <button type="button" class="pb-btn pb-btn--sm">Mark paid</button>
+                  <button type="button" class="pb-btn pb-btn--sm">Ordered →</button>
+                </div>
+              </div>
+              <div class="gift-row">
+                <button type="button" class="pb-row-btn" aria-label="Edit Board game">
+                  <span class="pb-appicon pb-appicon--sm" style="--h:120" aria-hidden="true">A</span>
+                  <span class="pb-row-btn__main">
+                    <span class="pb-row-btn__name">Board game</span>
+                    <span class="pb-row-btn__meta">Bought by Ana · 5 Dec</span>
+                  </span>
+                  <span class="pb-row-btn__v">20 €</span>
+                </button>
+                <div class="gift-row__status">
+                  <span class="pb-tag pb-tag--ok">Paid</span>
+                  <span class="pb-tag">To order</span>
+                  <span class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
+                  <span class="grow"></span>
+                  <button type="button" class="pb-btn pb-btn--sm">Ordered →</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Gifts without a recipient -->
+          <section class="pb-card gift-card" aria-label="Assigned to nobody">
+            <div class="pb-card__head">
+              <div class="pb-fill">
+                <div class="pb-card__title">Assigned to nobody</div>
+                <div class="pb-card__meta">Open a gift to choose who receives it.</div>
+              </div>
+            </div>
+            <div class="pb-list">
+              <div class="gift-row">
+                <button type="button" class="pb-row-btn" aria-label="Edit Scarf">
+                  <span class="pb-appicon pb-appicon--sm" style="--h:40" aria-hidden="true">S</span>
+                  <span class="pb-row-btn__main">
+                    <span class="pb-row-btn__name">Scarf</span>
+                    <span class="pb-row-btn__meta">Bought by Sam</span>
+                  </span>
+                  <span class="pb-row-btn__v">40 €</span>
+                </button>
+                <div class="gift-row__status">
+                  <span class="pb-tag">To order</span>
+                  <span class="grow"></span>
+                  <button type="button" class="pb-btn pb-btn--sm">Ordered →</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+      <p class="note">Tapping “Ordered →” moves the gift out of this list. Your own gifts are never shown.</p>
+    </section>
+
+    <!-- 2. EMPTY STATE -->
+    <section>
+      <p class="cap">2 · Empty state (“To order” with nothing left)</p>
+      <div class="pb-card pb-empty to-order-empty">
+        <span class="big" aria-hidden="true">🎁</span>
+        <p>Everything has been ordered 🎉</p>
+        <button type="button" class="pb-btn">Show all gifts</button>
+      </div>
+      <p class="note">Same pattern as the existing empty states: one line, one way out.</p>
+    </section>
+
+    <!-- 3. EVENT LIST HINT -->
+    <section>
+      <p class="cap">3 · Event list hint</p>
+      <div class="grp">Upcoming <b>1</b></div>
+      <button class="pb-card ev" type="button">
+        <span class="pb-appicon" aria-hidden="true">🎁</span>
+        <span class="ev__name">Noel</span>
+        <span class="ev__go" aria-hidden="true">›</span>
+        <span class="ev__meta">25 Dec 2026 · in 16 days · 6 people</span>
+        <span class="ev__status">
+          <span class="ev__label">Gift exchange</span>
+          <span class="pb-tag pb-tag--warn">3 to order · 1 without gift</span>
+        </span>
+      </button>
+      <p class="note">The hint links straight to the Gifts tab with the “To order” filter preselected.</p>
+    </section>
+
+    <!-- 4. ALTERNATIVE: FLAT SHOPPING LIST -->
+    <section>
+      <p class="cap">4 · Alternative: flat shopping list</p>
+      <div class="pb-card" style="padding:0;overflow:hidden">
+        <div class="pb-card__head" style="padding:1rem 1.25rem">
+          <div class="pb-fill">
+            <div class="pb-card__title">Shopping list · 3 to order</div>
+            <div class="pb-card__meta">Sorted by recipient · 85 € planned</div>
+          </div>
+        </div>
+
+        <div class="sl-row sl-row--none">
+          <span aria-hidden="true"></span>
+          <span class="pb-appicon pb-appicon--sm" style="--h:330" aria-hidden="true">LM</span>
+          <span class="sl-row__main">
+            <span class="sl-row__name">Léa Martin</span>
+            <span class="sl-row__meta">Nothing chosen yet</span>
+          </span>
+          <button type="button" class="pb-btn pb-btn--sm">+ Add</button>
+        </div>
+
+        <div class="sl-row">
+          <input type="checkbox" aria-label="Mark Lego set for Tom as ordered">
+          <span class="pb-appicon pb-appicon--sm" style="--h:200" aria-hidden="true">TB</span>
+          <span class="sl-row__main">
+            <span class="sl-row__name">Tom Bernard</span>
+            <span class="sl-row__meta">Lego set · Bought by Sam</span>
+          </span>
+          <span class="sl-row__v">25 €</span>
+        </div>
+
+        <div class="sl-row">
+          <input type="checkbox" aria-label="Mark Board game for Tom as ordered">
+          <span class="pb-appicon pb-appicon--sm" style="--h:200" aria-hidden="true">TB</span>
+          <span class="sl-row__main">
+            <span class="sl-row__name">Tom Bernard</span>
+            <span class="sl-row__meta">Board game · Bought by Ana</span>
+          </span>
+          <span class="sl-row__v">20 €</span>
+        </div>
+
+        <div class="sl-row">
+          <input type="checkbox" aria-label="Mark Scarf (no recipient) as ordered">
+          <span class="pb-appicon pb-appicon--sm" style="--h:40" aria-hidden="true">?</span>
+          <span class="sl-row__main">
+            <span class="sl-row__name">Assigned to nobody</span>
+            <span class="sl-row__meta">Scarf · Bought by Sam</span>
+          </span>
+          <span class="sl-row__v">40 €</span>
+        </div>
+
+        <div class="sl-foot">
+          <span class="grow"></span>
+          <button type="button" class="pb-btn primary">Mark selected as ordered</button>
+        </div>
+      </div>
+      <p class="note">One list for shopping trips. Ticking a box and confirming moves those gifts out of this list, as with “Ordered →”.</p>
+    </section>
+  </div>
+</div>
+</body>
+</html>

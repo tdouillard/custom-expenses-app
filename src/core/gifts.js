@@ -9,16 +9,19 @@ export const isGiftEvent = (state, name) => state.events.find((e) => e.name === 
 /* Expenses that count as gifts in an event: those with a recipient or a delivery step. */
 export const giftsOf = (state, event) => state.expenses.filter((e) => e.event === event && (e.recipient || (e.delivery && e.delivery !== 'none')));
 
+/* Filters: all; unpaid; undelivered; todo (not ordered yet). */
 const FILTERS = {
   all: () => true,
   unpaid: (g) => !!g.due,
   undelivered: (g) => !isDelivered(g),
+  todo: (g) => g.delivery === 'todo',
 };
 export const GIFT_FILTERS = Object.keys(FILTERS);
 
 /* Everything the Gifts board shows for one event: summary figures, one entry per recipient
    (recipient list first, then people only found on gifts) and the gifts nobody is assigned to.
-   `filter` ('all' | 'unpaid' | 'undelivered') hides non-matching gifts and recipients without a match.
+   `filter` ('all' | 'unpaid' | 'undelivered' | 'todo') hides non-matching gifts and recipients without a match
+   (for 'todo', recipients with no gift at all are kept, so the organiser sees who is uncovered).
    `me` (the signed-in member) gets no card: nobody sees their own gifts. */
 export function giftBoard(state, event, filter = 'all', me = '') {
   const ev = state.events.find((e) => e.name === event);
@@ -38,19 +41,23 @@ export function giftBoard(state, event, filter = 'all', me = '') {
       count: all.length,
       total: sum(all),
       left,
+      toOrder: all.filter((g) => g.delivery === 'todo').length,
       status: !all.length ? 'none' : left ? 'pending' : 'done',
     };
-  }).filter((p) => filter === 'all' || p.gifts.length);
+  }).filter((p) => filter === 'all' || p.gifts.length || (filter === 'todo' && !p.count));
 
   const budget = sum(gifts);
   const unpaid = sum(gifts.filter((g) => g.due));
   const delivered = gifts.filter(isDelivered).length;
+  const toOrder = gifts.filter((g) => g.delivery === 'todo');
+  const covered = listed.filter((r) => gifts.some((g) => g.recipient === r)).length;
   return {
     people,
     unassigned: gifts.filter((g) => !g.recipient && match(g)),
     stats: {
       recipients: listed.length,
-      covered: listed.filter((r) => gifts.some((g) => g.recipient === r)).length,
+      covered,
+      uncovered: listed.length - covered,
       gifts: gifts.length,
       budget,
       paid: round(budget - unpaid),
@@ -58,6 +65,8 @@ export function giftBoard(state, event, filter = 'all', me = '') {
       unpaidCount: gifts.filter((g) => g.due).length,
       delivered,
       undelivered: gifts.length - delivered,
+      toOrder: toOrder.length,
+      toOrderAmount: sum(toOrder),
     },
   };
 }

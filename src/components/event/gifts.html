@@ -26,6 +26,15 @@
   </template>
 </div>
 
+<div class="gift-todo-summary" id="gift-todo-summary" role="status" x-show="nav.giftFilter === 'todo' && (board.stats.toOrder || board.stats.uncovered)">
+  <span aria-hidden="true">⚠</span>
+  <b x-show="board.stats.toOrder" x-text="$t('gifts.toOrderSummary', { count: board.stats.toOrder })"></b>
+  <span class="sep" x-show="board.stats.toOrder" aria-hidden="true">·</span>
+  <span x-show="board.stats.toOrder" x-text="$t('gifts.toOrderPlanned', { amount: $fmt.eur(board.stats.toOrderAmount) })"></span>
+  <span class="sep" x-show="board.stats.uncovered" aria-hidden="true">·</span>
+  <span x-show="board.stats.uncovered" x-text="$t('gifts.toOrderUncovered', { count: board.stats.uncovered })"></span>
+</div>
+
 <div class="gift-board" id="gift-board" x-show="board.people.length || board.unassigned.length">
   <template x-for="p in board.people" :key="p.name">
     <section class="pb-card gift-card" :aria-label="$t('gifts.for', { name: p.name })">
@@ -38,7 +47,7 @@
         <div class="gift-total">
           <span class="pb-row-btn__v" x-text="$fmt.eur(p.total)"></span>
           <span class="pb-tag" :class="{ none: 'pb-tag--bad', pending: 'pb-tag--warn', done: 'pb-tag--ok' }[p.status]"
-                x-text="p.status === 'none' ? $t('gifts.noGift') : p.status === 'pending' ? $t('gifts.toDeliver', { count: p.left }) : $t('gifts.allDelivered')"></span>
+                x-text="p.status === 'none' ? $t('gifts.noGift') : nav.giftFilter === 'todo' && p.count ? $t('gifts.toOrderCount', { count: p.toOrder }) : p.status === 'pending' ? $t('gifts.toDeliver', { count: p.left }) : $t('gifts.allDelivered')"></span>
         </div>
       </div>
       <div class="pb-list" x-show="p.gifts.length">
@@ -96,7 +105,7 @@
 
 <div class="pb-card pb-empty" x-show="!board.people.length && !board.unassigned.length">
   <svg class="pb-icon empty-icon" x-icon="gift"></svg>
-  <p x-text="nav.giftFilter === 'unpaid' ? $t('gifts.emptyUnpaid') : nav.giftFilter === 'undelivered' ? $t('gifts.emptyUndelivered') : $t('gifts.emptyAll')"></p>
+  <p x-text="nav.giftFilter === 'unpaid' ? $t('gifts.emptyUnpaid') : nav.giftFilter === 'undelivered' ? $t('gifts.emptyUndelivered') : nav.giftFilter === 'todo' ? $t('gifts.emptyToOrder') : $t('gifts.emptyAll')"></p>
   <button type="button" class="pb-btn" x-show="nav.giftFilter !== 'all'" @click="nav.giftFilter = 'all'" x-text="$t('gifts.showAll')"></button>
   <button type="button" class="pb-btn" x-show="nav.giftFilter === 'all'" @click="$dispatch('open-manage', { kind: 'events' })" x-text="$t('gifts.addRecipients')"></button>
 </div>

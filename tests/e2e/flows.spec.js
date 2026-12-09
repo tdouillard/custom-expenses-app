@@ -89,6 +89,28 @@ test('gift exchange: board per recipient, quick delivery and payment updates', a
   await expect(page.locator('#gift-board')).not.toContainText('No gift yet');
 });
 
+test('gift exchange: "To order" filter summarises what is not ordered and drops it once ordered', async ({ page }) => {
+  const db = await fakeSupabase(page);
+  db.state = {
+    members: ['Alice', 'Bob'],
+    events: [{ name: 'Noel', date: '2024-12-25', type: 'gifts', recipients: ['Rita', 'Parents'] }],
+    expenses: [{ id: 'g1', label: 'Scarf', event: 'Noel', recipient: 'Rita', paidBy: 'Alice', amount: 40, due: false, delivery: 'todo', split: { Alice: 20, Bob: 20 }, comment: '' }],
+    settlements: [],
+  };
+  await login(page);
+  await page.click('#event-cards [data-event="Noel"]');
+  await page.click('[data-filter=todo]');
+  await expect(page.locator('#gift-todo-summary')).toContainText('1 gift(s) still to order');
+  await expect(page.locator('#gift-todo-summary')).toContainText('1 person(s) without a gift');
+  await expect(page.locator('#gift-board')).toContainText('Scarf');
+
+  await page.click('[data-quick="step"][data-id="g1"]');
+  await expect.poll(() => db.state.expenses[0].delivery).toBe('ordered');
+  await expect(page.locator('#gift-board')).not.toContainText('Scarf');
+  await expect(page.locator('#gift-todo-summary b')).toBeHidden();
+  await expect(page.locator('#gift-todo-summary')).toContainText('1 person(s) without a gift');
+});
+
 test('delete an expense from its sheet', async ({ page }) => {
   const db = await fakeSupabase(page);
   db.state = {

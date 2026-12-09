@@ -203,7 +203,7 @@ test('gift board: recipients, filters, summary and quick actions', () => {
   const all = giftBoard(s, 'Noel');
   assert.deepEqual(all.people.map((p) => [p.name, p.status]), [['Rita', 'pending'], ['Parents', 'none'], ['Loic', 'done']]);
   assert.equal(all.people[2].listed, false);
-  assert.deepEqual(all.stats, { recipients: 2, covered: 1, gifts: 3, budget: 60, paid: 40, unpaid: 20, unpaidCount: 1, delivered: 2, undelivered: 1 });
+  assert.deepEqual(all.stats, { recipients: 2, covered: 1, uncovered: 1, gifts: 3, budget: 60, paid: 40, unpaid: 20, unpaidCount: 1, delivered: 2, undelivered: 1, toOrder: 1, toOrderAmount: 20 });
   assert.equal(all.unassigned.length, 0);
   assert.deepEqual(giftBoard(s, 'Noel', 'unpaid').people.map((p) => p.name), ['Rita']);
   assert.deepEqual(giftBoard(s, 'Noel', 'undelivered').people[0].gifts.map((g) => g.id), ['2']);
@@ -211,6 +211,33 @@ test('gift board: recipients, filters, summary and quick actions', () => {
   assert.equal(s.expenses[1].delivery, 'ordered');
   markPaid(s, '2');
   assert.equal(s.expenses[1].due, false);
+});
+
+test('gift board: to-order filter keeps uncovered recipients and drops ordered ones', () => {
+  const s = {
+    members: ['a', 'b'],
+    events: [{ name: 'Noel', type: 'gifts', recipients: ['Rita', 'Parents', 'Loic', 'a'] }],
+    settlements: [],
+    expenses: [
+      { id: '1', event: 'Noel', recipient: 'Rita', amount: 30, paidBy: 'a', due: false, delivery: 'received', split: { a: 15, b: 15 } },
+      { id: '2', event: 'Noel', recipient: 'Rita', amount: 20, paidBy: 'b', due: true, delivery: 'todo', split: { a: 10, b: 10 } },
+      { id: '5', event: 'Noel', recipient: 'a', amount: 15, paidBy: 'b', due: false, delivery: 'todo', split: { b: 15 } },
+      { id: '6', event: 'Noel', recipient: '', amount: 7.5, paidBy: 'a', due: false, delivery: 'todo', split: { a: 7.5 } },
+      { id: '7', event: 'Noel', recipient: 'Loic', amount: 10, paidBy: 'b', due: false, delivery: 'ordered', split: { a: 5, b: 5 } },
+    ],
+  };
+  const board = giftBoard(s, 'Noel', 'todo', 'a');
+  assert.deepEqual(board.people.map((p) => p.name), ['Rita', 'Parents']);
+  assert.deepEqual(board.people[0].gifts.map((g) => g.id), ['2']);
+  assert.equal(board.people[0].toOrder, 1);
+  assert.equal(board.people[1].count, 0);
+  assert.deepEqual(board.unassigned.map((g) => g.id), ['6']);
+  assert.equal(board.people.some((p) => p.name === 'a'), false);
+  assert.equal(board.stats.toOrder, 3);
+  assert.equal(board.stats.toOrderAmount, 42.5);
+  assert.equal(board.stats.uncovered, 1);
+  assert.equal(board.stats.recipients, 3);
+  assert.equal(board.stats.covered, 2);
 });
 
 test('expense form: date, delivery default for gift events, equal split detection', () => {
