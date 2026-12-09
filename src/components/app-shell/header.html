@@ -9,43 +9,10 @@
   <button type="button" class="pb-btn pb-btn--primary only-desktop" id="add-expense" @click="addExpense()">
     <svg class="pb-icon" x-icon="plus"></svg><span x-text="$t('header.addExpense')"></span>
   </button>
-  <button type="button" class="pb-btn pb-btn--icon pb-btn--round" id="theme-btn" @click="toggleTheme()"
-          :aria-label="$t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')" :title="$t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')">
-    <svg class="pb-icon" x-icon="theme === 'dark' ? 'sun' : 'moon'"></svg>
-  </button>
 
-  <div class="profile" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
-    <button type="button" class="avatar" id="profile-btn" aria-haspopup="menu" :aria-expanded="open" :aria-label="$t('menu.profile')"
-            @click="open = !open" x-text="$store.auth.initials"></button>
-    <div class="profile-menu" role="menu" x-cloak x-show="open" x-transition.opacity.scale.origin.top.right>
-      <div class="profile-info">
-        <span class="avatar avatar-lg" x-text="$store.auth.initials"></span>
-        <div>
-          <b x-text="$store.auth.displayName"></b>
-          <span class="muted user-email" x-text="$store.auth.user?.email"></span>
-          <span class="muted" x-text="$store.auth.isAdmin ? $t('role.admin') : $t('role.member')"></span>
-        </div>
-      </div>
-      <a role="menuitem" class="hub-link" id="nav-hub" :href="$store.auth.hubUrl" @click="open = false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
-        </svg>
-        <span x-text="$t('menu.hub')"></span>
-      </a>
-      <label class="profile-language">
-        <span x-text="$t('language.label')"></span>
-        <select id="language-select" name="language" @change="setLanguage($event.target.value)">
-          <template x-for="l in $store.i18n.languages" :key="l.code">
-            <option :value="l.code" :selected="l.code === $store.i18n.lang" x-text="l.label"></option>
-          </template>
-        </select>
-      </label>
-      <a role="menuitem" id="nav-settings" class="hub-link" :href="$store.auth.accountUrl()" @click="open = false" x-text="$t('menu.settings')"></a>
-      <button role="menuitem" id="sign-out" class="danger" @click="open = false; $store.auth.signOut()" x-text="$t('menu.signOut')"></button>
-      <p class="muted sign-out-hint" x-text="$t('signOut.hubHint')"></p>
-    </div>
-  </div>
+  <!-- The Hub kit's account menu: the language and theme switches, the Hub and account links, Settings (the page is opened
+       from the event below) and sign out. Same in every app. -->
+  <hub-profile-menu id="profile-menu" @hub-settings="$store.nav.go('settings')"></hub-profile-menu>
 </header>
 
 <nav class="pb-nav" :aria-label="$t('nav.label')">

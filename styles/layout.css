@@ -58,5 +58,3 @@
 .empty-icon { --pb-icon-size: 32px; color: var(--pb-mute); }
 
 /* Profile menu in the top bar */
-.profile-menu { color: var(--pb-text); }
-.profile-language { display: grid; gap: var(--pb-s1); padding: var(--pb-s2) var(--pb-s3); font-size: var(--pb-fs-sm); color: var(--pb-mute); }

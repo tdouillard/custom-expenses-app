@@ -1,14 +1,13 @@
 import { t } from '../../core/i18n.js';
-import { toggleTheme } from '../../core/theme.js';
+import { languageFromUser } from '../../core/prefs.js';
 import * as format from '../../core/format.js';
 
 /* Root component: loads the user's data once signed in and clears it on sign-out. */
 export const appShell = () => ({
-  theme: document.documentElement.dataset.theme || 'light',
-
   init() {
     const start = () => {
-      const saved = this.$store.auth.meta.language;
+      /* The language saved on the user's account wins, and is kept on this device (the Hub kit's choice). */
+      const saved = languageFromUser(this.$store.auth.user);
       if (saved) this.$store.i18n.set(saved);
       // Without app access the no-access page is shown: there is nothing to load.
       if (!this.$store.auth.hasAccess) return;
@@ -41,16 +40,13 @@ export const appShell = () => ({
     return t(v > 0.004 ? 'you.owed' : v < -0.004 ? 'you.owe' : 'you.settled', { amount: format.eur(Math.abs(v)) });
   },
 
-  toggleTheme() { this.theme = toggleTheme(); },
-
   /* Opens the expense sheet, pre-filled with the event being viewed. */
   addExpense() {
     const nav = this.$store.nav;
     this.$dispatch('open-expense', { event: nav.view === 'event' ? nav.event : '' });
   },
 
-  /* Language chosen in the user menu or on the sign-in page: applied at once, on this device. The account's language is
-     set on the Hub. */
+  /* Language chosen on the sign-in page: saved on this device through the Hub kit, and applied at once. */
   setLanguage(code) {
     this.$store.i18n.set(code);
   },

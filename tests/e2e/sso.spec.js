@@ -99,8 +99,8 @@ test('sign out goes to the Hub sign-out page, which comes back to the app; never
   const hub = await recordHub(page);
   await page.goto('/');
   await expect(page.locator('#page-events')).toBeVisible();
-  await page.click('#profile-btn');
-  await page.click('#sign-out', { noWaitAfter: true });
+  await page.getByRole('button', { name: 'Profile menu' }).click();
+  await page.getByRole('button', { name: '⎋ Sign out' }).click({ noWaitAfter: true });
   await expect(page.locator('#sso-sign-in')).toBeVisible();
   /* The redirect to the Hub follows the server sign-out call, so it is awaited. */
   await expect.poll(() => hub.find((u) => u.startsWith(`${HUB}signout/`))).toBeTruthy();
@@ -126,6 +126,6 @@ test('the no-access page signs out the same way', async ({ page }) => {
 test('the account link opens the Hub account page, which returns to the app', async ({ page }) => {
   await fakeSupabase(page);
   await page.goto('/');
-  await page.click('#profile-btn');
-  await expect(page.locator('#nav-settings')).toHaveAttribute('href', `${HUB}account?return=%2F`);
+  await page.getByRole('button', { name: 'Profile menu' }).click();
+  await expect(page.getByRole('link', { name: 'Account', exact: true })).toHaveAttribute('href', `${HUB}account?return=%2F`);
 });

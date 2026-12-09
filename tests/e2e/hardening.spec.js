@@ -142,11 +142,14 @@ test('the no-access page links to the Hub and says the Hub session stays open', 
   await expect(page.locator('.no-access-card')).toContainText('Your Hub session stays open.');
 });
 
-test('the user menu says the Hub session stays open after signing out', async ({ page }) => {
+test('the user menu offers the Hub, the account, Settings and sign out', async ({ page }) => {
   await fakeSupabase(page);
   await login(page);
-  await page.click('#profile-btn');
-  await expect(page.locator('.profile-menu .sign-out-hint')).toHaveText('Your Hub session stays open.');
+  await page.getByRole('button', { name: 'Profile menu' }).click();
+  await expect(page.getByRole('link', { name: '← Hub', exact: true })).toHaveAttribute('href', HUB);
+  await expect(page.getByRole('link', { name: 'Account', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '⚙️ Settings' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '⎋ Sign out' })).toBeVisible();
 });
 
 test('a session the Hub refuses to renew signs the page out to the login page, instead of an app with no data', async ({ page }) => {

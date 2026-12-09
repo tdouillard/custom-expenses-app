@@ -23,8 +23,8 @@ test('changes the language from the user menu and keeps it on reload', async ({ 
   await fakeSupabase(page);
   await login(page);
   await expect(page.locator('#page-events')).toBeVisible();
-  await page.click('#profile-btn');
-  await page.selectOption('#language-select', 'de');
+  await page.getByRole('button', { name: 'Profile menu' }).click();
+  await page.locator('hub-profile-menu select').selectOption('de');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect(page.locator('#add-expense')).toHaveText('Ausgabe hinzufügen');
   await expect(page.locator('#nav-events')).toContainText('Anlässe');

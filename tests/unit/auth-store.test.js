@@ -152,9 +152,3 @@ test('checkSession: a session the kit dropped signs the page out', async () => {
   store.checkSession();
   assert.equal(store.user, null);
 });
-
-test('the account page is the Hub account page, returning to the app start', async () => {
-  const { store } = setup();
-  await store.init();
-  assert.equal(store.accountUrl(), `${HUB}account?return=%2F`);
-});

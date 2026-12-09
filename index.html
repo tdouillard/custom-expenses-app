@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expenses &amp; reimbursements</title>
+  <!-- The theme before the first paint (no white flash in dark mode): the Hub kit's rule (cookie, then the device, then the OS). -->
+  <script src="vendor/hub-kit/theme-boot.js"></script>
   <script>
-    /* The theme before the first paint (no white flash in dark mode). Same rule as initTheme() in src/core/theme.js:
-       the saved choice, else the device's. */
+    /* A theme saved by an earlier version of this app (expenses.theme) is used for the first paint, until src/core/prefs.js moves
+       it to the Hub kit's key. Only when the kit has no saved theme yet. */
     (function () {
-      var t = null;
-      try { t = localStorage.getItem('expenses.theme'); } catch (e) { /* storage blocked */ }
-      if (t !== 'light' && t !== 'dark') {
-        try { t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
-      }
-      document.documentElement.setAttribute('data-theme', t);
+      try {
+        var old = localStorage.getItem('expenses.theme');
+        if ((old === 'light' || old === 'dark') && localStorage.getItem('hub.theme') === null && document.cookie.indexOf('hub_prefs=') < 0) {
+          document.documentElement.setAttribute('data-theme', old);
+        }
+      } catch (e) { /* storage blocked: the kit's rule stands */ }
     })();
   </script>
   <link rel="stylesheet" href="vendor/pebble/index.css">
@@ -40,6 +42,11 @@
       <section class="pb-view" id="page-event" x-cloak x-show="$store.nav.view === 'event'" data-include="src/components/event/event.html" x-data="eventPage"></section>
       <section class="pb-view" id="page-balances" x-cloak x-show="$store.nav.view === 'balances'" data-include="src/components/balances/balances.html" x-data="balancesPage"></section>
       <section class="pb-view" id="page-activity" x-cloak x-show="$store.nav.view === 'activity'" data-include="src/components/activity/activity.html" x-data="activityPage"></section>
+
+      <!-- The Hub kit's settings page; its config and the account are set in src/main.js. Opened from the user menu. -->
+      <section class="pb-view" id="page-settings" x-cloak x-show="$store.nav.view === 'settings'">
+        <hub-settings id="app-settings"></hub-settings>
+      </section>
 
       <div class="admin-page" x-cloak x-show="$store.auth.isAdmin && $store.nav.view === 'admin'"
            data-include="src/components/admin/admin.html" x-data="adminPage"></div>

@@ -1,23 +1,24 @@
-import { DEFAULT_LANGUAGE, LANGUAGES, isLanguage, setLanguage } from '../core/i18n.js';
+import { LANGUAGES, isLanguage, setLanguage } from '../core/i18n.js';
+import { getLang, setLang } from '../core/prefs.js';
 
-const STORAGE_KEY = 'expenses.language';
-
-/* Current interface language. The choice is remembered on this device; a signed-in user's saved language wins. */
-export function createI18nStore(storage = globalThis.localStorage) {
-  let saved = null;
-  try { saved = storage?.getItem(STORAGE_KEY); } catch { /* storage unavailable: use the default */ }
-  const lang = isLanguage(saved) ? saved : DEFAULT_LANGUAGE;
+/* Current interface language. The choice is the Hub kit's: saved on this device and shared by every app (core/prefs.js). */
+export function createI18nStore() {
+  const lang = getLang();
   setLanguage(lang);
   if (globalThis.document) document.documentElement.lang = lang;
 
   return {
     lang,
     languages: LANGUAGES,
+    /* Saves the choice. The kit then tells the page (onPrefsChange in main.js), which calls apply(). */
     set(code) {
+      if (isLanguage(code)) setLang(code);
+    },
+    /* Shows a language: the page's text and <html lang>. Nothing is saved. */
+    apply(code) {
       if (!isLanguage(code)) return;
       this.lang = code;
       setLanguage(code);
-      try { storage?.setItem(STORAGE_KEY, code); } catch { /* not persisted, still applied */ }
       if (globalThis.document) document.documentElement.lang = code;
     },
   };

@@ -60,8 +60,5 @@ export function createAuthStore(auth, client) {
       this.user = null;
       await auth.signOut();
     },
-
-    /* The Hub's account page (name, photo, password, two-factor, language, sign-out everywhere, account deletion). */
-    accountUrl() { return auth.accountUrl('/'); },
   };
 }
