@@ -88,13 +88,29 @@ export class StateRepository {
 
     await post('members', rows.members.filter((m) => !same(m, old.members.find((o) => o.name === m.name))), 'name');
     await post('events', upserts('events'), 'id');
-    await post('expenses', upserts('expenses'), 'id');
-    await post('settlements', upserts('settlements'), 'id');
+    await this.#write('expenses', upserts('expenses'), old.expenses);
+    await this.#write('settlements', upserts('settlements'), old.settlements);
     await del('settlements', 'id', removed('settlements').map((x) => x.id));
     await del('expenses', 'id', removed('expenses').map((x) => x.id));
     await del('events', 'id', removed('events').map((x) => x.id));
     await del('members', 'name', removed('members', 'name').map((x) => x.name));
     this.base = clone(state);
+  }
+
+  /* Rows that row security may hide from their author (a payment between two other members, a gift for oneself) cannot go
+     through an upsert: ON CONFLICT DO UPDATE also checks the new row against the select policy. New rows are therefore
+     plain inserts and known rows plain updates. */
+  async #write(table, list, previous) {
+    const known = new Set(previous.map((o) => o.id));
+    const added = list.filter((r) => !known.has(r.id));
+    if (added.length) {
+      await this.client.rest(`/${table}`, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: added });
+    }
+    for (const { id, ...changes } of list.filter((r) => known.has(r.id))) {
+      await this.client.rest(`/${table}?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: changes,
+      });
+    }
   }
 
   #rows(state) {
