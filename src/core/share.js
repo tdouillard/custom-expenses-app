@@ -9,13 +9,21 @@ const STATUS_ICON = { 'row-paid': '🟢', 'row-warn': '🟠', 'row-due': '🔴' 
 /* Messengers render narrow / no-break spaces as odd glyphs, so use plain spaces. */
 const plain = (text) => text.replace(/[\u202f\u00a0]/g, ' ');
 
+/* Keeps only one event's expenses and payments so every total in the message is for that event. */
+const scopeToEvent = (state, event) => ({
+  ...state,
+  expenses: state.expenses.filter((e) => e.event === event),
+  settlements: (state.settlements || []).filter((s) => s.event === event),
+});
+
 /* Condensed, plain-text copy of the dashboard (balances, transfers, settlements, totals, expenses by event)
    that pastes cleanly into Signal, WhatsApp, Discord… The members and events lists are left out. */
-export function buildShareMessage(state) {
+export function buildShareMessage(fullState, event = '') {
+  const state = event ? scopeToEvent(fullState, event) : fullState;
   const balances = computeBalances(state, { projected: true });
   const transfers = suggestTransfers(balances);
   const { rows, total } = computeTotals(state);
-  const lines = [`💸 ${t('app.title')}`, ''];
+  const lines = [`💸 ${event || t('app.title')}`, ''];
 
   lines.push(`📊 ${t('balances.title')}`);
   if (!state.members.length) lines.push(`• ${t('collections.noMembers')}`);

@@ -5,11 +5,13 @@ import { buildShareMessage } from '../../core/share.js';
 export const shareDialog = () => ({
   ...dialogMixin,
   message: '',
+  event: '',
   copied: false,
   canShare: typeof navigator !== 'undefined' && typeof navigator.share === 'function',
 
-  open() {
-    this.message = buildShareMessage(this.$store.data.state);
+  open(event = '') {
+    this.event = event;
+    this.message = buildShareMessage(this.$store.data.state, event);
     this.copied = false;
     this.openDialog();
   },

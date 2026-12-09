@@ -8,6 +8,7 @@ export function createNavStore(isGiftEvent, isAnniversaryEvent, { includeUnpaid 
     tab: 'expenses',
     projectedDefault: includeUnpaid,
     projected: includeUnpaid,
+    both: false,
     giftFilter: 'all',
     message: '',
     timer: 0,

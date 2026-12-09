@@ -30,3 +30,8 @@
 .anniversary-stats { --pb-cols: 2; margin-bottom: var(--pb-s5); }
 @media (min-width: 900px) { .anniversary-stats { --pb-cols: 3; } }
 .anniversary-overview .section + .section { margin-top: var(--pb-s6); }
+
+/* Tabs + "show both" toggle */
+.tabs-row { display: flex; align-items: center; gap: var(--pb-s3); flex-wrap: wrap; }
+.tabs-row .tabs-seg { margin: 0; }
+.tabs-row [aria-pressed="true"] { color: var(--pb-accent); }

@@ -135,6 +135,15 @@ test('buildShareMessage condenses the dashboard without members/events lists', (
   assert.doesNotMatch(m, /[\u202f\u00a0]/);
 });
 
+test('buildShareMessage can be scoped to one event', () => {
+  const exp = (event, label) => ({ id: label, event, label, amount: 100, paidBy: 'Alice', due: false, delivery: 'received', split: { Alice: 50, Bob: 50 } });
+  const s = { members: ['Alice', 'Bob'], memberUsers: {}, settlements: [], events: [], expenses: [exp('Trip', 'Hotel'), exp('Party', 'Cake')] };
+  const m = buildShareMessage(s, 'Trip');
+  assert.match(m, /^💸 Trip/);
+  assert.match(m, /Hotel/);
+  assert.doesNotMatch(m, /Cake/);
+});
+
 test('balances can be limited to one event; payments count there only when linked to it', () => {
   const state = {
     members: ['a', 'b'],

@@ -8,6 +8,8 @@
         <p class="pb-view__sub" x-text="($fmt.fmtDate(ev?.date) || $t('common.noDate')) + ' · ' + $t(gift ? 'events.typeGifts' : anniversary ? 'events.typeAnniversary' : 'events.typeRegular')"></p>
       </div>
       <div class="app-head__actions">
+        <button type="button" class="pb-btn pb-btn--icon" id="share-event" @click="shareEvent()"
+                :title="$t('header.share')" :aria-label="$t('header.share')"><svg class="pb-icon" x-icon="share"></svg></button>
         <button type="button" class="pb-btn" id="import-btn" @click="importCsv()">
           <svg class="pb-icon" x-icon="upload"></svg><span x-text="$t('expenses.import')"></span>
         </button>
@@ -36,15 +38,19 @@
       </template>
     </div>
 
+    <div class="tabs-row">
     <div class="pb-seg tabs-seg" role="group" :aria-label="$t('tabs.label')">
       <template x-for="tb in tabs" :key="tb.id">
         <button type="button" :id="'tab-' + tb.id" :aria-pressed="nav.tab === tb.id" @click="setTab(tb.id)" x-text="tb.label"></button>
       </template>
     </div>
+    <button type="button" class="pb-btn pb-btn--icon" id="tab-both" x-show="splittable" :aria-pressed="nav.both"
+            @click="nav.both = !nav.both" :title="$t('tabs.both')" :aria-label="$t('tabs.both')"><svg class="pb-icon" x-icon="columns"></svg></button>
+    </div>
 
     <div x-show="nav.tab === 'gifts'" data-include="src/components/event/gifts.html"></div>
     <div x-show="nav.tab === 'anniversary'" data-include="src/components/event/anniversary.html"></div>
-    <div x-show="nav.tab === 'expenses'" data-include="src/components/event/expenses-tab.html"></div>
-    <div x-show="nav.tab === 'balances'" data-include="src/components/event/balances-tab.html"></div>
+    <div x-show="shows('expenses')" data-include="src/components/event/expenses-tab.html"></div>
+    <div x-show="shows('balances')" data-include="src/components/event/balances-tab.html"></div>
     <div x-show="nav.tab === 'payments'" data-include="src/components/event/payments-tab.html"></div>
 </div>

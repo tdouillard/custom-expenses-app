@@ -193,6 +193,7 @@ export default {
 
   'sharing.title': 'Share',
   'sharing.hint': 'Dashboard summary, ready to paste into Signal, WhatsApp, Discord…',
+  'sharing.hintEvent': "Event summary, ready to paste into Signal, WhatsApp, Discord…",
   'sharing.message': 'Message to share',
   'sharing.native': 'Share…',
   'sharing.copy': '📋 Copy',
@@ -335,6 +336,7 @@ export default {
   'tabs.expenses': 'Expenses ({count})',
   'tabs.balances': 'Balances',
   'tabs.payments': 'Payments ({count})',
+  'tabs.both': "Show expenses and balances together",
 
   'row.paidBy': '{name} paid',
   'row.yourShare': 'your share {amount}',

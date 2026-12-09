@@ -60,7 +60,7 @@
 
     <div data-include="src/components/expense-dialog/expense-dialog.html" x-data="expenseDialog" @open-expense.window="open($event.detail)"></div>
     <div data-include="src/components/settle-dialog/settle-dialog.html" x-data="settleDialog" @open-settle.window="open($event.detail)"></div>
-    <div data-include="src/components/share-dialog/share-dialog.html" x-data="shareDialog" @open-share.window="open()"></div>
+    <div data-include="src/components/share-dialog/share-dialog.html" x-data="shareDialog" @open-share.window="open($event.detail?.event)"></div>
     <div data-include="src/components/import-dialog/import-dialog.html" x-data="importDialog" @open-import.window="open($event.detail)"></div>
     <div data-include="src/components/manage-dialog/manage-dialog.html" x-data="manageDialog" @open-manage.window="open($event.detail)"></div>
 

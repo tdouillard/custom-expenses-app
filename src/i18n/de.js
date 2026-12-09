@@ -191,6 +191,7 @@ export default {
 
   'sharing.title': 'Teilen',
   'sharing.hint': 'Zusammenfassung der Übersicht zum Einfügen in Signal, WhatsApp, Discord…',
+  'sharing.hintEvent': "Zusammenfassung des Ereignisses zum Einfügen in Signal, WhatsApp, Discord…",
   'sharing.message': 'Zu teilende Nachricht',
   'sharing.native': 'Teilen…',
   'sharing.copy': '📋 Kopieren',
@@ -334,6 +335,7 @@ export default {
   'tabs.expenses': 'Ausgaben ({count})',
   'tabs.balances': 'Salden',
   'tabs.payments': 'Rückzahlungen ({count})',
+  'tabs.both': "Ausgaben und Salden zusammen anzeigen",
 
   'row.paidBy': '{name} hat bezahlt',
   'row.yourShare': 'dein Anteil {amount}',

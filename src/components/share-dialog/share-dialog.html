@@ -1,6 +1,6 @@
 <dialog x-ref="dlg" id="share-dlg" class="share-dlg">
   <h2 x-text="$t('sharing.title')"></h2>
-  <p class="hint" x-text="$t('sharing.hint')"></p>
+  <p class="hint" x-text="$t(event ? 'sharing.hintEvent' : 'sharing.hint')"></p>
   <textarea id="share-text" x-ref="text" readonly rows="16" x-model="message" @focus="$el.select()" :aria-label="$t('sharing.message')"></textarea>
   <menu>
     <button type="button" id="share-close" @click="closeDialog()" x-text="$t('common.close')"></button>

@@ -191,6 +191,7 @@ export default {
 
   'sharing.title': 'Partager',
   'sharing.hint': 'Résumé du tableau de bord, à coller dans Signal, WhatsApp, Discord…',
+  'sharing.hintEvent': "Résumé de l'événement, à coller dans Signal, WhatsApp, Discord…",
   'sharing.message': 'Message à partager',
   'sharing.native': 'Partager…',
   'sharing.copy': '📋 Copier',
@@ -334,6 +335,7 @@ export default {
   'tabs.expenses': 'Dépenses ({count})',
   'tabs.balances': 'Soldes',
   'tabs.payments': 'Remboursements ({count})',
+  'tabs.both': "Afficher dépenses et soldes ensemble",
 
   'row.paidBy': 'Payé par {name}',
   'row.yourShare': 'votre part {amount}',

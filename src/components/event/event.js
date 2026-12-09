@@ -48,6 +48,10 @@ export const eventPage = () => ({
   },
 
   setTab(id) { this.nav.tab = id; },
+  /* "Show both" lists Expenses and Balances on one page whichever of the two is selected. */
+  get splittable() { return this.nav.tab === 'expenses' || this.nav.tab === 'balances'; },
+  shows(id) { return this.nav.tab === id || (this.nav.both && this.splittable && (id === 'expenses' || id === 'balances')); },
+  shareEvent() { this.$dispatch('open-share', { event: this.nav.event }); },
   pct(n, d) { return d ? Math.round((n / d) * 100) : 0; },
   meter(n, d) { return `transform:scaleX(${d ? Math.min(1, n / d) : 0})`; },
   who(name) { return name === this.me ? t('common.you') : name; },
