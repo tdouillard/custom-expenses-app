@@ -32,6 +32,10 @@
 .anniversary-overview .section + .section { margin-top: var(--pb-s6); }
 
 /* Tabs + "show both" toggle */
-.tabs-row { display: flex; align-items: center; gap: var(--pb-s3); flex-wrap: wrap; }
-.tabs-row .tabs-seg { margin: 0; }
+.tabs-row { display: flex; align-items: center; gap: var(--pb-s3); }
+/* The segment takes the remaining width; the tabs keep their text width and scroll sideways on narrow screens instead of clipping. */
+.tabs-row .tabs-seg { margin: 0; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs-row .tabs-seg::-webkit-scrollbar { display: none; }
+.tabs-row .tabs-seg > button { flex: 1 0 auto; padding: 0 var(--pb-s3); overflow: visible; }
+.tabs-row > .pb-btn { flex: none; }
 .tabs-row [aria-pressed="true"] { color: var(--pb-accent); }
