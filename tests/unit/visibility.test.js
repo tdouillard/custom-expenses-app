@@ -89,5 +89,24 @@ test('repository: createdBy is read for the creator rule but never saved in data
   assert.equal(state.expenses[0].createdBy, 'u1');
   state.expenses[0].amount = 12;
   await repo.save(state);
-  assert.ok(!('createdBy' in calls.at(-1).opts.body[0].data));
+  const patch = calls.at(-1);
+  assert.equal(patch.opts.method, 'PATCH');
+  assert.equal(patch.path, '/expenses?id=eq.x1');
+  assert.ok(!('createdBy' in patch.opts.body.data));
+});
+
+test('repository: a new payment between two other members is a plain insert, not an upsert', async () => {
+  const api = { user: { id: 'u1' }, rest: async (path, opts) => { calls.push({ path, opts }); return opts ? null : tables[path.split('?')[0]]; } };
+  const tables = {
+    '/members': [{ name: 'Ana', user_id: 'u1' }, { name: 'Ben', user_id: null }, { name: 'Cy', user_id: null }],
+    '/events': [], '/expenses': [], '/settlements': [],
+  };
+  const calls = [];
+  const repo = new StateRepository(api);
+  const state = await repo.load();
+  state.settlements.push({ id: 's1', from: 'Ben', to: 'Cy', amount: 5, date: '2026-08-11', event: '', note: '' });
+  await repo.save(state);
+  const post = calls.find((c) => c.path.startsWith('/settlements') && c.opts?.method === 'POST');
+  assert.equal(post.path, '/settlements');
+  assert.ok(!post.opts.headers.Prefer.includes('merge-duplicates'));
 });
