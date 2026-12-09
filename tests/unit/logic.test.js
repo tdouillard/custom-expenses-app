@@ -203,7 +203,7 @@ test('gift board: recipients, filters, summary and quick actions', () => {
   const all = giftBoard(s, 'Noel');
   assert.deepEqual(all.people.map((p) => [p.name, p.status]), [['Rita', 'pending'], ['Parents', 'none'], ['Loic', 'done']]);
   assert.equal(all.people[2].listed, false);
-  assert.deepEqual(all.stats, { recipients: 2, covered: 1, uncovered: 1, gifts: 3, budget: 60, paid: 40, unpaid: 20, unpaidCount: 1, delivered: 2, undelivered: 1, toOrder: 1, toOrderAmount: 20 });
+  assert.deepEqual(all.stats, { recipients: 2, covered: 1, uncovered: 1, gifts: 3, budget: 60, paid: 40, unpaid: 20, unpaidCount: 1, delivered: 2, undelivered: 1, toOrder: 1, toOrderAmount: 20, toOrderBy: [{ name: 'b', amount: 20, count: 1 }] });
   assert.equal(all.unassigned.length, 0);
   assert.deepEqual(giftBoard(s, 'Noel', 'unpaid').people.map((p) => p.name), ['Rita']);
   assert.deepEqual(giftBoard(s, 'Noel', 'undelivered').people[0].gifts.map((g) => g.id), ['2']);
@@ -238,6 +238,13 @@ test('gift board: to-order filter keeps uncovered recipients and drops ordered o
   assert.equal(board.stats.uncovered, 1);
   assert.equal(board.stats.recipients, 3);
   assert.equal(board.stats.covered, 2);
+  // toOrderBy: one entry per buyer among the same todo gifts; 'me' (a) is not excluded, as with toOrder
+  assert.deepEqual(board.stats.toOrderBy, [{ name: 'b', amount: 35, count: 2 }, { name: 'a', amount: 7.5, count: 1 }]);
+  // gifts with no buyer are grouped under '' and sorted last, even when their amount is larger
+  const buyerless = { ...s, expenses: [...s.expenses, { id: '8', event: 'Noel', recipient: 'Rita', amount: 10, paidBy: '', due: false, delivery: 'todo', split: {} }] };
+  assert.deepEqual(giftBoard(buyerless, 'Noel', 'todo', 'a').stats.toOrderBy, [{ name: 'b', amount: 35, count: 2 }, { name: 'a', amount: 7.5, count: 1 }, { name: '', amount: 10, count: 1 }]);
+  // payers come from the todo gifts whatever the active filter is
+  assert.equal(giftBoard(s, 'Noel', 'all', 'a').stats.toOrderBy.find((p) => p.name === 'b').count, 2);
 });
 
 test('expense form: date, delivery default for gift events, equal split detection', () => {

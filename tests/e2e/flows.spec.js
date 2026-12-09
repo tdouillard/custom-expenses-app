@@ -94,7 +94,7 @@ test('gift exchange: "To order" filter summarises what is not ordered and drops 
   db.state = {
     members: ['Alice', 'Bob'],
     events: [{ name: 'Noel', date: '2024-12-25', type: 'gifts', recipients: ['Rita', 'Parents'] }],
-    expenses: [{ id: 'g1', label: 'Scarf', event: 'Noel', recipient: 'Rita', paidBy: 'Alice', amount: 40, due: false, delivery: 'todo', split: { Alice: 20, Bob: 20 }, comment: '' }],
+    expenses: [{ id: 'g1', label: 'Scarf', event: 'Noel', recipient: 'Rita', paidBy: 'Bob', amount: 40, due: false, delivery: 'todo', split: { Alice: 20, Bob: 20 }, comment: '' }],
     settlements: [],
   };
   await login(page);
@@ -103,11 +103,16 @@ test('gift exchange: "To order" filter summarises what is not ordered and drops 
   await expect(page.locator('#gift-todo-summary')).toContainText('1 gift(s) still to order');
   await expect(page.locator('#gift-todo-summary')).toContainText('1 person(s) without a gift');
   await expect(page.locator('#gift-board')).toContainText('Scarf');
+  // payer row: who still has to pay for the gifts to order, and how much
+  await expect(page.locator('#gift-todo-summary .gift-payers li')).toHaveCount(1);
+  await expect(page.locator('#gift-todo-summary .gift-payer__name')).toHaveText('Bob');
+  await expect(page.locator('#gift-todo-summary .gift-payer__amt')).toContainText('40');
 
   await page.click('[data-quick="step"][data-id="g1"]');
   await expect.poll(() => db.state.expenses[0].delivery).toBe('ordered');
   await expect(page.locator('#gift-board')).not.toContainText('Scarf');
   await expect(page.locator('#gift-todo-summary b')).toBeHidden();
+  await expect(page.locator('#gift-todo-summary .gift-todo-summary__payers')).toBeHidden();
   await expect(page.locator('#gift-todo-summary')).toContainText('1 person(s) without a gift');
 });
 

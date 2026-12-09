@@ -23,6 +23,13 @@ body{padding:2rem 1rem 4rem}
 .warn-strip b{color:var(--pb-warn)}
 .warn-strip .sep{color:var(--muted)}
 .warn-strip .pb-icon{color:var(--pb-warn)}
+/* payers row: same classes as the app (event.css); the strip is a mockup-only wrapper */
+.warn-strip .gift-todo-summary__payers{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:var(--pb-s2)}
+.warn-strip .gift-todo-summary__label{color:var(--muted)}
+.gift-payers{display:flex;flex-wrap:wrap;gap:var(--pb-s2);margin:0;padding:0;list-style:none}
+.gift-payer{display:inline-flex;align-items:center;gap:var(--pb-s1);padding:var(--pb-s1) var(--pb-s3) var(--pb-s1) var(--pb-s1);border-radius:999px;box-shadow:var(--pb-raise-sm)}
+.gift-payer__amt{font-weight:600}
+.gift-payer__count{color:var(--muted)}
 
 /* empty state for the filter */
 .to-order-empty{display:grid;justify-items:center;gap:.75rem;padding:2.5rem 1.5rem;text-align:center}
@@ -99,6 +106,22 @@ body{padding:2rem 1rem 4rem}
           <b>3 gifts still to order</b>
           <span class="sep">·</span><span>85 € planned</span>
           <span class="sep">·</span><span>1 person has no gift yet</span>
+          <div class="gift-todo-summary__payers">
+            <span class="gift-todo-summary__label">To pay:</span>
+            <ul class="gift-payers">
+              <li class="gift-payer">
+                <span class="pb-appicon pb-appicon--sm" style="--h:40" aria-hidden="true">S</span>
+                <span class="gift-payer__name">Sam</span>
+                <span class="gift-payer__amt">65 €</span>
+                <span class="gift-payer__count">· 2 gifts</span>
+              </li>
+              <li class="gift-payer">
+                <span class="pb-appicon pb-appicon--sm" style="--h:120" aria-hidden="true">A</span>
+                <span class="gift-payer__name">Ana</span>
+                <span class="gift-payer__amt">20 €</span>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div class="gift-board">

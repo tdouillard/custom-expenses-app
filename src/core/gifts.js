@@ -50,6 +50,11 @@ export function giftBoard(state, event, filter = 'all', me = '') {
   const unpaid = sum(gifts.filter((g) => g.due));
   const delivered = gifts.filter(isDelivered).length;
   const toOrder = gifts.filter((g) => g.delivery === 'todo');
+  const payerNames = [...new Set(toOrder.map((g) => g.paidBy || ''))];
+  const toOrderBy = payerNames.map((name) => {
+    const mine = toOrder.filter((g) => (g.paidBy || '') === name);
+    return { name, amount: sum(mine), count: mine.length };
+  }).sort((a, b) => (a.name === '') - (b.name === '') || b.amount - a.amount || a.name.localeCompare(b.name));
   const covered = listed.filter((r) => gifts.some((g) => g.recipient === r)).length;
   return {
     people,
@@ -67,6 +72,8 @@ export function giftBoard(state, event, filter = 'all', me = '') {
       undelivered: gifts.length - delivered,
       toOrder: toOrder.length,
       toOrderAmount: sum(toOrder),
+      /* Who buys the gifts still to order: one entry per paidBy ('' = no buyer chosen, sorted last). */
+      toOrderBy,
     },
   };
 }

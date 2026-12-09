@@ -33,6 +33,19 @@
   <span x-show="board.stats.toOrder" x-text="$t('gifts.toOrderPlanned', { amount: $fmt.eur(board.stats.toOrderAmount) })"></span>
   <span class="sep" x-show="board.stats.uncovered" aria-hidden="true">·</span>
   <span x-show="board.stats.uncovered" x-text="$t('gifts.toOrderUncovered', { count: board.stats.uncovered })"></span>
+  <div class="gift-todo-summary__payers" x-show="board.stats.toOrderBy.length">
+    <span class="gift-todo-summary__label" x-text="$t('gifts.toOrderPayers')"></span>
+    <ul class="gift-payers">
+      <template x-for="p in board.stats.toOrderBy" :key="p.name">
+        <li class="gift-payer">
+          <span class="pb-appicon pb-appicon--sm" x-show="p.name" :style="$row.hue(p.name)" aria-hidden="true" x-text="$row.initials(p.name)"></span>
+          <span class="gift-payer__name" x-text="p.name ? who(p.name) : $t('gifts.toOrderNoBuyer')"></span>
+          <span class="gift-payer__amt" x-text="$fmt.eur(p.amount)"></span>
+          <span class="gift-payer__count" x-show="p.count > 1" x-text="'· ' + $t('gifts.toOrderPayerCount', { count: p.count })"></span>
+        </li>
+      </template>
+    </ul>
+  </div>
 </div>
 
 <div class="gift-board" id="gift-board" x-show="board.people.length || board.unassigned.length">
