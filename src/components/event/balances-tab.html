@@ -1,4 +1,4 @@
-<div class="toggle-row">
+<div class="toggle-row" x-show="!nav.both">
   <label for="proj-switch" class="pb-field"><span x-text="$t('balances.includeUnpaid')"></span><span class="pb-note" x-text="$t('balances.includeUnpaidHint')"></span></label>
   <button type="button" class="pb-switch" role="switch" id="proj-switch" :aria-checked="nav.projected" @click="nav.projected = !nav.projected"></button>
 </div>
