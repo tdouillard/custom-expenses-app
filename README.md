@@ -1,7 +1,8 @@
 # Expenses & reimbursements
 
 [![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://tdouillard.github.io/hub/)
-[![codecov](https://codecov.io/gh/tdouillard/custom-expenses-app/graph/badge.svg)](https://codecov.io/gh/tdouillard/custom-expenses-app)
+[![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fcustom-expenses-app%2Fbadges%2Ftests.json)](https://github.com/tdouillard/custom-expenses-app/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fcustom-expenses-app%2Fbadges%2Fcoverage.json)](https://github.com/tdouillard/custom-expenses-app/actions/workflows/ci.yml)
 [![CI](https://github.com/tdouillard/custom-expenses-app/actions/workflows/ci.yml/badge.svg)](https://github.com/tdouillard/custom-expenses-app/actions/workflows/ci.yml)
 
 Split shared expenses with friends and family, with a dedicated board for gift exchanges. A static [Alpine.js](https://alpinejs.dev) site (ES modules, no build step) on GitHub Pages, with storage on [Supabase](https://supabase.com) and sign-in through the [Hub](https://github.com/tdouillard/hub).
@@ -126,10 +127,10 @@ Code: `src/stores/auth.js`, `src/core/access.js`. Admin-only SQL functions: `ren
 
 ## Contributing
 
-1. Create a branch: `feat/<topic>` or `fix/<topic>`.
+1. Branch from `dev` (the default branch): `feat/<topic>` or `fix/<topic>`.
 2. `npm test` passes and coverage does not drop.
 3. Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
-4. Open a PR with a short description, and a screenshot for UI changes.
+4. Open a PR against `dev` with a short description, and a screenshot for UI changes.
 
 Details in [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents: see [AGENTS.md](AGENTS.md).
 

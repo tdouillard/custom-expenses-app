@@ -19,6 +19,7 @@
 - `scripts/`: dev/static server, config, vendor and database scripts. `tests/unit/` (node:test), `tests/e2e/` (Playwright + `fake-supabase.js`).
 
 ## Conventions
+- Default branch is `dev`: branch from `dev`, open PRs into `dev` (there is no `main`).
 - Conventional Commits, one topic per PR.
 - No new dependency without a reason in the PR.
 - Keep `supabase/schema.sql` idempotent; RLS is the real access control, the client filter (`visibleTo`) is a second layer.
