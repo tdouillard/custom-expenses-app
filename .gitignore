@@ -12,4 +12,5 @@ playwright-report/
 
 # coverage
 lcov.info
+junit.xml
 coverage/
