@@ -4,7 +4,7 @@ name: shared deps
 # - On a shared-deps-release dispatch (sent by shared-style-lib on a tag), a schedule
 #   (Mondays 06:00 UTC) or a manual run: update the dependency within its semver range,
 #   run `npm run vendor` and `npm test`, and merge a PR if anything changed.
-# - On push to main and on pull requests: fail if a shared dependency is behind.
+# - On push to dev and on pull requests: fail if a shared dependency is behind.
 # Needs the SHARED_DEPS_TOKEN secret.
 on:
   repository_dispatch:
@@ -24,7 +24,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: tdouillard/hub/.github/workflows/shared-deps-update.yml@main
+    uses: tdouillard/hub/.github/workflows/shared-deps-update.yml@dev
     with:
       node-version: '22'
     secrets:
@@ -34,6 +34,6 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: tdouillard/hub/.github/workflows/shared-deps-check.yml@main
+    uses: tdouillard/hub/.github/workflows/shared-deps-check.yml@dev
     with:
       node-version: '22'

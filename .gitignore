@@ -9,3 +9,8 @@ playwright-report/
 *.dump
 *.dump.age
 *.sql.bak
+
+# coverage
+lcov.info
+junit.xml
+coverage/
