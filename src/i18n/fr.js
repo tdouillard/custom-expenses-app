@@ -552,8 +552,6 @@ export default {
   'link.banner': 'Votre compte n’est lié à aucun membre : vous ne voyez donc encore aucune dépense ni aucun paiement. Demandez à un administrateur de le lier.',
   'link.bannerAdmin': 'Votre compte n’est lié à aucun membre : vous ne voyez donc encore aucune dépense ni aucun paiement. Liez-le depuis la page Admin.',
   'expense.hiddenNoMember': 'Attention : votre compte n’est lié à aucun membre, cette dépense n’apparaîtra donc pas dans votre vue. Demandez à un administrateur de lier votre compte.',
-  'settle.hiddenFromMe': 'Attention : ce paiement ne vient pas de vous et ne vous est pas destiné, il n’apparaîtra donc pas dans votre vue.',
-  'settle.hiddenNoMember': 'Attention : votre compte n’est lié à aucun membre, ce paiement n’apparaîtra donc pas dans votre vue. Demandez à un administrateur de lier votre compte.',
   'noAccess.hub': 'Ouvrir le Hub',
   'noAccess.password': 'Se connecter avec un mot de passe',
   'signOut.hubHint': 'Votre session Hub reste ouverte.',

@@ -25,7 +25,7 @@ const full = () => ({
 test('visibleTo: no gift for the recipient, only expenses the member takes part in', () => {
   const ana = visibleTo(full(), 'Ana', 'u1');
   assert.deepEqual(ana.expenses.map((e) => e.id), ['dinner']);
-  assert.deepEqual(ana.settlements.map((s) => s.id), ['s1']);
+  assert.deepEqual(ana.settlements.map((s) => s.id), ['s1', 's2']);
 });
 
 test('visibleTo: a zero share does not count as taking part', () => {
@@ -48,14 +48,15 @@ test('visibleTo: the creator sees their own rows, but never a gift for themselve
   assert.ok(!visibleTo(s, 'Ben', 'u2').expenses.some((e) => e.id === 'mine-gift'));
 });
 
-test('visibleTo: an unlinked user sees nothing', () => {
+test('visibleTo: an unlinked user sees no expenses, but every payment', () => {
   const s = visibleTo(full(), '', 'u7');
-  assert.deepEqual([s.expenses, s.settlements], [[], []]);
+  assert.deepEqual(s.expenses, []);
+  assert.deepEqual(s.settlements.map((x) => x.id), ['s1', 's2']);
 });
 
 test('balances are computed from what the member can see only', () => {
   const ana = visibleTo(full(), 'Ana', 'u1');
-  assert.deepEqual(computeBalances(ana, { projected: true }), { Ana: -25, Ben: 45, Cyril: -20 });
+  assert.deepEqual(computeBalances(ana, { projected: true }), { Ana: -25, Ben: 38, Cyril: -13 });
   assert.deepEqual(computeBalances(full(), { projected: true }), { Ana: -25, Ben: 38, Cyril: -13 });
   assert.equal(computeTotals(ana).total.paid, 60);
 });

@@ -552,8 +552,6 @@ export default {
   'link.banner': 'Dein Konto ist mit keinem Mitglied verknüpft, daher siehst du noch keine Ausgaben oder Zahlungen. Bitte einen Administrator, es zu verknüpfen.',
   'link.bannerAdmin': 'Dein Konto ist mit keinem Mitglied verknüpft, daher siehst du noch keine Ausgaben oder Zahlungen. Verknüpfe es auf der Admin-Seite.',
   'expense.hiddenNoMember': 'Achtung: Dein Konto ist mit keinem Mitglied verknüpft, daher erscheint diese Ausgabe nicht in deiner Ansicht. Bitte einen Administrator, dein Konto zu verknüpfen.',
-  'settle.hiddenFromMe': 'Achtung: Diese Zahlung kommt nicht von dir und geht nicht an dich, daher erscheint sie nicht in deiner Ansicht.',
-  'settle.hiddenNoMember': 'Achtung: Dein Konto ist mit keinem Mitglied verknüpft, daher erscheint diese Zahlung nicht in deiner Ansicht. Bitte einen Administrator, dein Konto zu verknüpfen.',
   'noAccess.hub': 'Hub öffnen',
   'noAccess.password': 'Stattdessen mit Passwort anmelden',
   'signOut.hubHint': 'Deine Hub-Sitzung bleibt geöffnet.',

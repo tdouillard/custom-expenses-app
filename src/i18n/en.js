@@ -554,8 +554,6 @@ export default {
   'link.banner': 'Your account is not linked to a member, so you cannot see any expense or payment yet. Ask an administrator to link it.',
   'link.bannerAdmin': 'Your account is not linked to a member, so you cannot see any expense or payment yet. Link it from the Admin page.',
   'expense.hiddenNoMember': 'Heads-up: your account is not linked to a member, so this expense will not appear in your view. Ask an administrator to link your account.',
-  'settle.hiddenFromMe': 'Heads-up: this payment is neither from nor to you, so it will not appear in your view.',
-  'settle.hiddenNoMember': 'Heads-up: your account is not linked to a member, so this payment will not appear in your view. Ask an administrator to link your account.',
   'noAccess.hub': 'Open the Hub',
   'noAccess.password': 'Sign in with a password instead',
   'signOut.hubHint': 'Your Hub session stays open.',

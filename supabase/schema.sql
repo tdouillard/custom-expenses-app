@@ -156,11 +156,10 @@ language sql stable set search_path = '' as $$
   from (select expenses.my_member() as me) s
 $$;
 
--- A payment is visible to the two members it goes between.
+-- A payment is visible to everyone who has the app, whoever it goes between.
 create or replace function expenses.sees_settlement(data jsonb) returns boolean
 language sql stable set search_path = '' as $$
-  select s.me is not null and s.me in (data->>'from', data->>'to')
-  from (select expenses.my_member() as me) s
+  select true
 $$;
 
 -- Administrator-only operations that need every row, including the ones row security hides from the administrator

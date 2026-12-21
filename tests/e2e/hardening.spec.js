@@ -115,12 +115,9 @@ test('an account that is not linked to a member sees a banner and a warning in t
   await page.click('#add-expense');
   await expect(page.locator('#expense-dlg')).toContainText('not linked to a member');
   await page.click('#expense-dlg .pb-close');
-
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('open-settle', { detail: {} })));
-  await expect(page.locator('#settle-hidden')).toContainText('not linked to a member');
 });
 
-test('a linked account sees no banner; a payment between two other members warns that it will vanish', async ({ page }) => {
+test('a linked account sees no banner; a payment between two other members shows no warning', async ({ page }) => {
   const db = await fakeSupabase(page);
   db.state = seed();
   await login(page);
@@ -128,9 +125,8 @@ test('a linked account sees no banner; a payment between two other members warns
   await expect(page.locator('#unlinked-banner')).toBeHidden();
 
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('open-settle', { detail: { from: 'Ben', to: 'Cyril', amount: 3 } })));
-  await expect(page.locator('#settle-hidden')).toContainText('neither from nor to you');
-  await page.selectOption('#settle-dlg select[name=to]', 'Ana');
-  await expect(page.locator('#settle-hidden')).toBeHidden();
+  await expect(page.locator('#settle-dlg')).toBeVisible();
+  await expect(page.locator('#settle-dlg')).not.toContainText('will not appear in your view');
 });
 
 test('the no-access page links to the Hub and says the Hub session stays open', async ({ page }) => {
