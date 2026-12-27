@@ -1,6 +1,6 @@
 {
   "name": "custom-expenses-app",
-  "version": "2.0.0",
+  "version": "2.25.0",
   "private": true,
   "type": "module",
   "description": "Shared expenses, gifts and reimbursements. Static Alpine.js front-end with Supabase auth and storage, deployable on GitHub Pages.",
@@ -8,6 +8,7 @@
     "start": "node scripts/dev-server.js",
     "config": "node scripts/build-config.js",
     "vendor": "node scripts/vendor.js",
+    "version:write": "node scripts/write-version.js",
     "db:setup": "node scripts/setup-db.js",
     "db:backup": "node scripts/backup-db.js",
     "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info tests/unit/*.test.js",

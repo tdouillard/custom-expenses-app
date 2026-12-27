@@ -7,6 +7,7 @@
 - E2E: `npm run test:e2e` (Playwright, fake Supabase, own server on port 3011; once: `npx playwright install chromium`)
 - Lint / format: none configured; follow the style of the surrounding code.
 - Public config: `npm run config` (rewrites `config.js` from `.env`)
+- Version: `npm run version:write` (writes `src/version.js` from `package.json`; the settings page shows it)
 - Vendored Hub kit and Pebble CSS: `npm run vendor` (after `npm install`; commit `vendor/` and `auth/callback.html`)
 - Database: `npm run db:backup`, then `npm run db:setup` (needs `SUPABASE_DB_PASSWORD`; touches the real database)
 
@@ -22,6 +23,7 @@
 - Default branch is `dev`: branch from `dev`, open PRs into `dev` (there is no `main`).
 - Conventional Commits, one topic per PR.
 - No new dependency without a reason in the PR.
+- Every change users can notice adds a version at the top of `CHANGELOG.md` in the same commit or PR (feature = minor, fix = patch; docs, CI and internal changes need none) and sets it in `package.json` and `package-lock.json`, then runs `npm run version:write`. CI checks the changelog.
 - Keep `supabase/schema.sql` idempotent; RLS is the real access control, the client filter (`visibleTo`) is a second layer.
 - New UI strings go into all three `src/i18n/` files.
 - Don't edit `vendor/` by hand: refresh it with `npm run vendor`.

@@ -132,7 +132,7 @@ Code: `src/stores/auth.js`, `src/core/access.js`. Admin-only SQL functions: `ren
 3. Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
 4. Open a PR against `dev` with a short description, and a screenshot for UI changes.
 
-Details in [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents: see [AGENTS.md](AGENTS.md).
+Details in [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents: see [AGENTS.md](AGENTS.md). Versions and changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

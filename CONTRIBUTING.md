@@ -7,6 +7,7 @@
 3. Run `npm test`; it must pass and coverage (`lcov.info`, shown by the Hub test badges in CI) must not drop. For UI or flow changes, run `npm run test:e2e` as well.
 4. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, optionally scoped (`feat(event): ...`).
 5. Open a PR against `dev` with a short description, and a screenshot for UI changes (refresh `screenshots/` when the main screens change).
+6. A change users can notice adds a version at the top of `CHANGELOG.md` (feature = minor, fix = patch), sets it in `package.json` and `package-lock.json`, and runs `npm run version:write`. CI checks it.
 
 ## Code
 

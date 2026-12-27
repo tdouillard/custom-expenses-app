@@ -9,6 +9,7 @@ const openSettings = async (page) => {
   await page.getByRole('button', { name: '⚙️ Settings' }).click();
   await expect(page.locator('#page-settings')).toBeVisible();
   await expect(page.locator('#page-events')).toBeHidden();
+  await expect(page.locator('#app-version')).toHaveText(/^Version \d+\.\d+\.\d+$/);
 };
 
 test('the settings page opens from the user menu; the theme and the language switch, and the choice is kept after reload', async ({ page }) => {

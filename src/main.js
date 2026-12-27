@@ -18,6 +18,7 @@ import { createNavStore } from './stores/nav.js';
 import { paintIcon } from './core/icons.js';
 import { applyTheme, migrateLegacyPrefs, onPrefsChange } from './core/prefs.js';
 import { settingsConfig } from './components/settings/settings-config.js';
+import { VERSION } from './version.js';
 import { appShell } from './components/app-shell/app-shell.js';
 import { expenseDialog } from './components/expense-dialog/expense-dialog.js';
 import { eventsPage } from './components/events/events.js';
@@ -107,6 +108,8 @@ document.addEventListener('alpine:init', () => {
   });
   /* Shared helpers for expense / payment rows ($row.tags(e), $row.initials(name)…). */
   Alpine.magic('row', () => rowHelpers);
+  /* The version of package.json, shown on the settings page ($appVersion). */
+  Alpine.magic('appVersion', () => VERSION);
   Object.entries({ noAccessPage, adminPage, accessAdmin, appShell, activityPage, balancesPage, eventPage, eventsPage, expenseDialog, importDialog, manageDialog, shareDialog, settleDialog })
     .forEach(([name, factory]) => Alpine.data(name, factory));
 });

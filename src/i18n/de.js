@@ -49,6 +49,7 @@ export default {
   'menu.hub': '← Hub',
   'settings.title': 'Einstellungen',
   'settings.subtitle': 'Deine Einstellungen für diese App.',
+  'settings.version': 'Version {version}',
   'sso.signIn': 'Mit deinem Konto anmelden',
   'sso.usePassword': 'Hier mit Passwort anmelden',
   'sso.deleteEverywhere': 'Du kannst dein Konto auch überall über den Hub löschen',

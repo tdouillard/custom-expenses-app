@@ -47,6 +47,8 @@
       <!-- The Hub kit's settings page; its config and the account are set in src/main.js. Opened from the user menu. -->
       <section class="pb-view" id="page-settings" x-cloak x-show="$store.nav.view === 'settings'">
         <hub-settings id="app-settings"></hub-settings>
+        <!-- The version from package.json (src/version.js, npm run version:write), at the bottom of the page. -->
+        <p class="pb-caption" id="app-version" x-text="$t('settings.version', { version: $appVersion })"></p>
       </section>
 
       <div class="admin-page" x-cloak x-show="$store.auth.isAdmin && $store.nav.view === 'admin'"
