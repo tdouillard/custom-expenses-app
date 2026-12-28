@@ -20,6 +20,8 @@
   </script>
   <link rel="stylesheet" href="vendor/pebble/index.css">
   <link rel="stylesheet" href="styles/main.css">
+  <!-- After the app's own styles: its bare-button rules (styles/base.css) would otherwise paint the line and the panel's close button. -->
+  <link rel="stylesheet" href="vendor/hub-kit/elements/changelog.css">
   <script src="config.js"></script>
   <script type="module" src="src/main.js"></script>
   <script src="https://stats.tdouillard.fr/s.js" data-site="expenses" defer></script>
@@ -47,8 +49,10 @@
       <!-- The Hub kit's settings page; its config and the account are set in src/main.js. Opened from the user menu. -->
       <section class="pb-view" id="page-settings" x-cloak x-show="$store.nav.view === 'settings'">
         <hub-settings id="app-settings"></hub-settings>
-        <!-- The version from package.json (src/version.js, npm run version:write), at the bottom of the page. -->
-        <p class="pb-caption" id="app-version" x-text="$t('settings.version', { version: $appVersion })"></p>
+        <!-- The version from package.json (src/version.js, npm run version:write), at the bottom of the page: "Version x · What's new".
+             It opens the changes of each version, from CHANGELOG.md. The kit's element; :lang follows the language of the page. -->
+        <hub-changelog id="app-version" app-id="custom-expenses-app" src="CHANGELOG.md"
+                       :version="$appVersion" :lang="$store.i18n.lang"></hub-changelog>
       </section>
 
       <div class="admin-page" x-cloak x-show="$store.auth.isAdmin && $store.nav.view === 'admin'"

@@ -57,6 +57,12 @@ settingsPage.config = settingsConfig;
 /* Rounded dropdowns (Pebble) over every <select>, including the ones Alpine renders later. */
 initDropdowns({ selector: 'select' });
 
+/* While the What's new panel (the kit's <hub-changelog>) is open, its keys stay in it: the page's key listeners (Pebble's dropdowns,
+   the admin's Escape) do not see them. The panel handles Escape and Tab itself. */
+window.addEventListener('keydown', (event) => {
+  if (document.documentElement.classList.contains('hub-changelog-open')) event.stopPropagation();
+}, true);
+
 /* The menu's labels, in the app's language (t() reads the language the i18n store has set). */
 function syncHubLabels() {
   menu.labels = {

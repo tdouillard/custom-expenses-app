@@ -49,7 +49,6 @@ export default {
   'menu.hub': '← Hub',
   'settings.title': 'Settings',
   'settings.subtitle': 'Your preferences for this app.',
-  'settings.version': 'Version {version}',
   'sso.signIn': 'Sign in with your account',
   'sso.usePassword': 'Use password here',
   'sso.deleteEverywhere': 'You can also delete your account everywhere from the Hub',
