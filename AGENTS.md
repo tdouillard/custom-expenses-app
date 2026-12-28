@@ -24,6 +24,7 @@
 - Conventional Commits, one topic per PR.
 - No new dependency without a reason in the PR.
 - Every change users can notice adds a version at the top of `CHANGELOG.md` in the same commit or PR (feature = minor, fix = patch; docs, CI and internal changes need none) and sets it in `package.json` and `package-lock.json`, then runs `npm run version:write`. CI checks the changelog.
+- Each new entry is also translated into `CHANGELOG.fr.md` and `CHANGELOG.de.md` in the same commit or PR: the same versions, dates and sections, the same item count (the CI check reads them). A new language gets its `CHANGELOG.<lang>.md` and is listed in `langs` on `<hub-changelog>` in `index.html`.
 - Keep `supabase/schema.sql` idempotent; RLS is the real access control, the client filter (`visibleTo`) is a second layer.
 - New UI strings go into all three `src/i18n/` files.
 - Don't edit `vendor/` by hand: refresh it with `npm run vendor`.

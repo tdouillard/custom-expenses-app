@@ -50,8 +50,9 @@
       <section class="pb-view" id="page-settings" x-cloak x-show="$store.nav.view === 'settings'">
         <hub-settings id="app-settings"></hub-settings>
         <!-- The version from package.json (src/version.js, npm run version:write), at the bottom of the page: "Version x · What's new".
-             It opens the changes of each version, from CHANGELOG.md. The kit's element; :lang follows the language of the page. -->
-        <hub-changelog id="app-version" app-id="custom-expenses-app" src="CHANGELOG.md"
+             It opens the changes of each version, from CHANGELOG.md, in the language of the page: langs lists the translations,
+             CHANGELOG.fr.md and CHANGELOG.de.md next to it. The kit's element; :lang follows the language of the page. -->
+        <hub-changelog id="app-version" app-id="custom-expenses-app" src="CHANGELOG.md" langs="fr de"
                        :version="$appVersion" :lang="$store.i18n.lang"></hub-changelog>
       </section>
 

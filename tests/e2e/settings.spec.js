@@ -15,10 +15,27 @@ const packageVersion = JSON.parse(read('package.json')).version;
 const entries = parseChangelog(read('CHANGELOG.md')).filter((entry) => entry.version);
 const [top] = entries;
 const topItem = changelogSections(top)[0].items[0];
+/* The first item of the top entry of a translation, read from its file: the panel shows it in the page's language. */
+const topItemIn = (file) => changelogSections(parseChangelog(read(file)).filter((entry) => entry.version)[0])[0].items[0];
+const topItemFr = topItemIn('CHANGELOG.fr.md');
+const topItemDe = topItemIn('CHANGELOG.de.md');
 const SEEN_KEY = 'hub.changelog.custom-expenses-app';
 
 const line = (page) => page.locator('#app-version .hub-changelog-line');
 const panel = (page) => page.locator('.hub-changelog-panel');
+
+/* In a translated language the panel shows the title, the top version's list in that language (lang set on the list), and not the
+   English item. */
+const expectTranslatedPanel = async (page, { lang, title, item }) => {
+  await line(page).click();
+  await expect(panel(page).getByRole('heading', { name: title })).toBeVisible();
+  const list = panel(page).locator('.hub-changelog-items').first();
+  await expect(list).toHaveAttribute('lang', lang);
+  await expect(list.getByText(item, { exact: true })).toBeVisible();
+  await expect(panel(page).getByText(topItem, { exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+};
 
 const openSettings = async (page) => {
   await page.getByRole('button', { name: 'Profile menu' }).click();
@@ -135,6 +152,26 @@ test('the version line and the panel follow the language of the page', async ({ 
   await expect(panel(page).getByRole('heading', { name: 'Neuigkeiten' })).toBeVisible();
   await expect(panel(page).locator('.hub-changelog-close')).toHaveAttribute('aria-label', 'Schließen');
   await page.keyboard.press('Escape');
+});
+
+test('the What\'s new panel shows the top entry in French, from CHANGELOG.fr.md, in a list with lang="fr"', async ({ page }) => {
+  await fakeSupabase(page);
+  await login(page);
+  await openSettings(page);
+
+  await page.locator('#app-settings').getByRole('button', { name: 'Français', exact: true }).click();
+  await expect(line(page).locator('.hub-changelog-text')).toHaveText(`Version ${packageVersion} · Nouveautés`);
+  await expectTranslatedPanel(page, { lang: 'fr', title: 'Nouveautés', item: topItemFr });
+});
+
+test('the What\'s new panel shows the top entry in German, from CHANGELOG.de.md, in a list with lang="de"', async ({ page }) => {
+  await fakeSupabase(page);
+  await login(page);
+  await openSettings(page);
+
+  await page.locator('#app-settings').getByRole('button', { name: 'Deutsch', exact: true }).click();
+  await expect(line(page).locator('.hub-changelog-text')).toHaveText(`Version ${packageVersion} · Neuigkeiten`);
+  await expectTranslatedPanel(page, { lang: 'de', title: 'Neuigkeiten', item: topItemDe });
 });
 
 test('a theme and a language saved by the earlier version of the app are moved to the Hub preferences', async ({ page }) => {

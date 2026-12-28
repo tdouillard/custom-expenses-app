@@ -7,6 +7,12 @@ in `package.json` and `package-lock.json`; the app shows it at the bottom of the
 Versions before 2.25.0 were numbered afterwards from the commit history: the app showed no version until then.
 `package.json` has said 2.0.0 since the first commit (`6c0fc18`); the numbers after it follow the changes in order.
 
+## 2.27.0 - 2026-12-28
+
+### Minor Changes
+
+- The What's new panel shows the changes in the app's language: English, French or German.
+
 ## 2.26.0 - 2026-12-28
 
 ### Minor Changes
